@@ -3,7 +3,9 @@ import Alpine from "alpinejs";
 const countiesPage = () => {
   // dev server (port other than 80): webpack proxy -> XAMPP
   // hosted next to the PHP files: relative paths
-  const IS_DEV = window.location.port !== "" && window.location.port !== "80";
+  const IS_DEV =
+    (window.location.port !== "" && window.location.port !== "80") ||
+    !/(^|\.)cuftw\.org$/i.test(window.location.hostname);
   const COUNTIES_API = IS_DEV
     ? "/cuw-api/counties_api.php"
     : "../counties_api.php";
