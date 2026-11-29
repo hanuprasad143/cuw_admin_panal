@@ -1,3 +1,4 @@
+import "./components/auth-guard.js";
 import "dropzone/dist/dropzone.css";
 import "flatpickr/dist/flatpickr.min.css";
 import "jsvectormap/dist/jsvectormap.min.css";
