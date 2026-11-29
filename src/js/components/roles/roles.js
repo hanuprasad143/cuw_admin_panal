@@ -3,7 +3,9 @@ import Alpine from "alpinejs";
 const rolesPage = () => {
   // dev server (port other than 80): webpack proxy -> XAMPP
   // hosted next to the PHP files: relative paths
-  const IS_DEV = window.location.port !== "" && window.location.port !== "80";
+  const IS_DEV =
+    (window.location.port !== "" && window.location.port !== "80") ||
+    !/(^|\.)cuftw\.org$/i.test(window.location.hostname);
   const API = IS_DEV ? "/cuw-api/roles_api.php" : "../roles_api.php";
   const SIGNIN_PAGE = "signin.html";
   const DASHBOARD_URL = IS_DEV

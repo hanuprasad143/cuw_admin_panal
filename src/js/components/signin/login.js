@@ -9,11 +9,13 @@ const login = () => {
   // hosted next to login.php: relative paths
   // ====================================
   //   const IS_DEV = window.location.port === "8080";
-  const IS_DEV = window.location.port !== "" && window.location.port !== "80";
+  const IS_DEV =
+    (window.location.port !== "" && window.location.port !== "80") ||
+    !/(^|\.)cuftw\.org$/i.test(window.location.hostname);
 
   const LOGIN_URL = IS_DEV ? "/cuw-api/login.php" : "../login.php";
 
-  const DASHBOARD_URL = IS_DEV ? "../../../index.html" : "../dashboard.php";
+  const DASHBOARD_URL = IS_DEV ? "index.html" : "../dashboard.php";
 
   const registerLink = document.querySelector("#registerLink");
   if (registerLink && IS_DEV) {
@@ -58,7 +60,7 @@ const login = () => {
       // ====================================
       if (response.type === "opaqueredirect" || response.redirected) {
         console.log("Login success, redirecting...");
-        window.location.href = DASHBOARD_URL;
+        window.location.replace(DASHBOARD_URL);
         return;
       }
 

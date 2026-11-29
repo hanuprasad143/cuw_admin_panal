@@ -1,0 +1,17 @@
+[build]
+  command = "npm run build"
+  publish = "build"
+
+# Forward /cuw-api/* to the PHP backend so the browser sees same-origin
+# requests and the PHP session cookie (used for sign-in) works on this site.
+[[redirects]]
+  from = "/cuw-api/*"
+  to = "https://cuftw.org/cuwapp/:splat"
+  status = 200
+  force = true
+
+# Serve the custom 404 page for unknown paths
+[[redirects]]
+  from = "/*"
+  to = "/404.html"
+  status = 404

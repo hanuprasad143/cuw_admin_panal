@@ -493,7 +493,8 @@
         // dev server (port other than 80): webpack proxy -> XAMPP
         // hosted next to the PHP files: relative paths
         const IS_DEV =
-          window.location.port !== "" && window.location.port !== "80";
+          (window.location.port !== "" && window.location.port !== "80") ||
+  !/(^|\.)cuftw\.org$/i.test(window.location.hostname);
         const API = IS_DEV ? "/cuw-api/profile_api.php" : "../profile_api.php";
         const CUW_BASE_URL = "https://cuftw.org/cuwapp";
         const FILE_BASE = IS_DEV ? "https://cuftw.org/cuwapp/" : "../";
