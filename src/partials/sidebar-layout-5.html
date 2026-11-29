@@ -1,0 +1,378 @@
+<aside
+  :class="sidebarToggle ? 'translate-x-0' : '-translate-x-full'"
+  :style="!docsSidebarOpen ? 'width: 0; overflow: hidden; border-right-width: 0; min-width: 0;' : ''"
+  class="sidebar fixed top-0 left-0 z-9999 flex h-screen w-[290px] flex-col border-r border-gray-200 bg-gray-50 transition-all duration-300 xl:static xl:translate-x-0 dark:border-gray-800 dark:bg-gray-900"
+  @click.outside="if (window.innerWidth < 1280) sidebarToggle = false"
+>
+  <!-- SIDEBAR HEADER -->
+  <div class="px-5 pt-5 pb-7">
+    <div
+      class="relative flex items-center justify-between gap-2.5"
+      x-data="{ versionOpen: false, activeVersion: 'v2.0.8-alpha' }"
+      @click.outside="versionOpen = false"
+    >
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="shrink-0">
+          <img src="./images/logo/logo-icon.svg" alt="Logo" class="h-8 w-8" />
+        </a>
+        <div>
+          <span class="text-sm font-normal text-gray-800 dark:text-white/90">
+            TailAdmin Docs
+          </span>
+          <span
+            class="flex items-center gap-1 rounded text-xs font-medium text-gray-500 dark:text-gray-400"
+          >
+            V2.0.0
+          </span>
+        </div>
+      </div>
+      <div class="ml-auto">
+        <button
+          @click="versionOpen = !versionOpen"
+          class="inline-flex size-5 items-center justify-center rounded-md border border-gray-200 text-gray-800 dark:border-gray-800 dark:text-gray-400"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M12.1668 6.24235L8.00016 2.07568L3.8335 6.24235M3.8335 9.75736L8.00016 13.924L12.1668 9.75736"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Version Dropdown -->
+      <div
+        x-show="versionOpen"
+        class="absolute top-full right-0 left-0 z-50 mt-2 overflow-hidden rounded-lg bg-white p-1.5 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+      >
+        <template
+          x-for="version in ['v1.0.1', 'v2.0.8-alpha', 'V3.0.9-beta1']"
+          :key="version"
+        >
+          <button
+            @click="activeVersion = version; versionOpen = false"
+            class="mb-0.5 flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm text-gray-800 dark:text-white/90"
+            :class="activeVersion === version ? 'bg-gray-100 dark:bg-gray-700' : 'dark:hover:bg-gray-700 hover:bg-gray-100'"
+          >
+            <span x-text="version"></span>
+            <svg
+              x-show="activeVersion === version"
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="text-gray-700 dark:text-gray-300"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </button>
+        </template>
+      </div>
+    </div>
+  </div>
+  <!-- SIDEBAR HEADER -->
+
+  <!-- NAV -->
+  <div class="no-scrollbar flex flex-col overflow-y-auto pb-10">
+    <nav
+      x-data="{ selected: $persist('FrameworkGuides'), openSection: 'GetStarted,Components' }"
+    >
+      <!-- ===== Get Started ===== -->
+      <div>
+        <button
+          @click="openSection = openSection.includes('GetStarted') ? openSection.replace('GetStarted,', '').replace(',GetStarted', '').replace('GetStarted', '') : openSection + ',GetStarted'"
+          class="flex w-full items-center justify-between px-5 py-3 text-sm font-normal text-gray-700 dark:text-gray-300"
+        >
+          Get Started
+          <svg
+            :class="openSection.includes('GetStarted') ? 'rotate-180' : ''"
+            class="text-gray-400 transition-transform duration-200"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+          >
+            <path
+              d="M3.83325 6.41675L7.99992 10.5834L12.1666 6.41675"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <div x-show="openSection.includes('GetStarted')">
+          <ul
+            class="ml-5 flex flex-col gap-3 border-l border-gray-200 dark:border-gray-700"
+          >
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Introduction'"
+                class="docs-border-item"
+                :class="selected === 'Introduction' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Introduction</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'QuickStart'"
+                class="docs-border-item"
+                :class="selected === 'QuickStart' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Quick Start</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'FrameworkGuides'"
+                class="docs-border-item"
+                :class="selected === 'FrameworkGuides' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Framework guides</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Usage'"
+                class="docs-border-item"
+                :class="selected === 'Usage' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Usage</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Javascript'"
+                class="docs-border-item"
+                :class="selected === 'Javascript' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Javascript</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Accessibility'"
+                class="docs-border-item"
+                :class="selected === 'Accessibility' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Accessibility</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'UpgradeGuide'"
+                class="docs-border-item"
+                :class="selected === 'UpgradeGuide' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Upgrade Guide</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'License'"
+                class="docs-border-item"
+                :class="selected === 'License' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >License</a
+              >
+            </li>
+          </ul>
+        </div>
+      </div>
+      <!-- ===== Get Started End ===== -->
+
+      <!-- ===== Components ===== -->
+      <div>
+        <button
+          @click="openSection = openSection.includes('Components') ? openSection.replace('Components,', '').replace(',Components', '').replace('Components', '') : openSection + ',Components'"
+          class="flex w-full items-center justify-between px-5 py-3 text-sm font-normal text-gray-700 dark:text-gray-300"
+        >
+          Components
+          <svg
+            :class="openSection.includes('Components') ? 'rotate-180' : ''"
+            class="text-gray-400 transition-transform duration-200"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+          >
+            <path
+              d="M3.83325 6.41675L7.99992 10.5834L12.1666 6.41675"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <div x-show="openSection.includes('Components')">
+          <ul
+            class="ml-5 flex flex-col gap-3 border-l border-gray-200 dark:border-gray-700"
+          >
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Accordion'"
+                class="docs-border-item"
+                :class="selected === 'Accordion' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Accordion</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Alert'"
+                class="docs-border-item"
+                :class="selected === 'Alert' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Alert</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Avatar'"
+                class="docs-border-item"
+                :class="selected === 'Avatar' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Avatar</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Badge'"
+                class="docs-border-item"
+                :class="selected === 'Badge' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Badge</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Button'"
+                class="docs-border-item"
+                :class="selected === 'Button' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Button</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Card'"
+                class="docs-border-item"
+                :class="selected === 'Card' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Card</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Carousel'"
+                class="docs-border-item"
+                :class="selected === 'Carousel' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Carousel</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'ChatBubble'"
+                class="docs-border-item"
+                :class="selected === 'ChatBubble' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Chat Bubble</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Collapse'"
+                class="docs-border-item"
+                :class="selected === 'Collapse' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Collapse</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Indicator'"
+                class="docs-border-item"
+                :class="selected === 'Indicator' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Indicator</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'ListGroup'"
+                class="docs-border-item"
+                :class="selected === 'ListGroup' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >List Group</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Loading'"
+                class="docs-border-item"
+                :class="selected === 'Loading' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Loading</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Progress'"
+                class="docs-border-item"
+                :class="selected === 'Progress' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Progress</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'RadialProgress'"
+                class="docs-border-item"
+                :class="selected === 'RadialProgress' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Radial progress</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Skeleton'"
+                class="docs-border-item"
+                :class="selected === 'Skeleton' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Skeleton</a
+              >
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Stack'"
+                class="docs-border-item"
+                :class="selected === 'Stack' ? 'docs-border-item-active' : 'docs-border-item-inactive'"
+                >Stack</a
+              >
+            </li>
+          </ul>
+        </div>
+      </div>
+      <!-- ===== Components End ===== -->
+    </nav>
+  </div>
+  <!-- NAV -->
+</aside>

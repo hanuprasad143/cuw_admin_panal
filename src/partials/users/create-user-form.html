@@ -1,0 +1,485 @@
+<div class="space-y-6" x-data="createUserForm()">
+  <!-- Messages -->
+  <template x-if="forbidden">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+    >
+      Headquarters (Super Admin) only.
+      <a class="underline" :href="dashboardUrl">Go to your dashboard</a>
+    </div>
+  </template>
+  <template x-if="error">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+      x-text="error"
+    ></div>
+  </template>
+
+  <!-- Success card: shown once after creation -->
+  <template x-if="created">
+    <div
+      class="border-success-200 bg-success-50 rounded-2xl border p-5 text-sm dark:border-gray-800 dark:bg-white/[0.03]"
+    >
+      <p class="text-success-600 font-semibold">User created successfully.</p>
+      <p class="mt-2 text-gray-700 dark:text-gray-400">
+        Share these login details now. The temporary password is shown only
+        once.
+      </p>
+      <div class="mt-3 grid gap-3 sm:grid-cols-2">
+        <div
+          class="rounded-lg border border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-900"
+        >
+          <p class="text-xs text-gray-500 dark:text-gray-400">Username</p>
+          <p
+            class="font-medium text-gray-800 dark:text-white/90"
+            x-text="created.username"
+          ></p>
+        </div>
+        <div
+          class="rounded-lg border border-gray-200 bg-white px-4 py-3 dark:border-gray-700 dark:bg-gray-900"
+        >
+          <p class="text-xs text-gray-500 dark:text-gray-400">
+            Temporary password
+          </p>
+          <p
+            class="font-mono font-medium text-gray-800 dark:text-white/90"
+            x-text="created.temp_password"
+          ></p>
+        </div>
+      </div>
+      <div class="mt-4 flex flex-wrap gap-3">
+        <button
+          type="button"
+          @click="copyCredentials()"
+          class="shadow-theme-xs inline-flex items-center justify-center rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-gray-700 ring-1 ring-gray-300 transition hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700"
+          x-text="copied ? 'Copied!' : 'Copy details'"
+        ></button>
+        <button
+          type="button"
+          @click="created = null"
+          class="bg-brand-500 hover:bg-brand-600 inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium text-white transition"
+        >
+          Create another
+        </button>
+        <a
+          :href="usersUrl"
+          class="inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium text-gray-700 underline dark:text-gray-400"
+        >
+          Back to users list
+        </a>
+      </div>
+    </div>
+  </template>
+
+  <form
+    @submit.prevent="submit()"
+    novalidate
+    x-show="!created"
+    class="space-y-6"
+  >
+    <!-- Personal details -->
+    <div
+      class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+    >
+      <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+        <h2 class="text-lg font-medium text-gray-800 dark:text-white">
+          Personal Details
+        </h2>
+      </div>
+      <div class="p-4 sm:p-6">
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div>
+            <label
+              for="first_name"
+              class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              >First Name</label
+            >
+            <input
+              type="text"
+              id="first_name"
+              x-model="form.first_name"
+              :class="errors.first_name ? 'border-error-500' : 'border-gray-300 dark:border-gray-700'"
+              class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+              placeholder="Enter first name"
+            />
+            <p
+              x-show="errors.first_name"
+              x-text="errors.first_name"
+              class="text-error-500 mt-1 text-xs"
+            ></p>
+          </div>
+
+          <div>
+            <label
+              for="last_name"
+              class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              >Last Name</label
+            >
+            <input
+              type="text"
+              id="last_name"
+              x-model="form.last_name"
+              :class="errors.last_name ? 'border-error-500' : 'border-gray-300 dark:border-gray-700'"
+              class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+              placeholder="Enter last name"
+            />
+            <p
+              x-show="errors.last_name"
+              x-text="errors.last_name"
+              class="text-error-500 mt-1 text-xs"
+            ></p>
+          </div>
+
+          <div>
+            <label
+              for="email"
+              class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              >Email</label
+            >
+            <input
+              type="email"
+              id="email"
+              x-model="form.email"
+              :class="errors.email ? 'border-error-500' : 'border-gray-300 dark:border-gray-700'"
+              class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+              placeholder="name@example.com"
+            />
+            <p
+              x-show="errors.email"
+              x-text="errors.email"
+              class="text-error-500 mt-1 text-xs"
+            ></p>
+          </div>
+
+          <div>
+            <label
+              for="mobile_number"
+              class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              >Mobile Number</label
+            >
+            <input
+              type="text"
+              id="mobile_number"
+              x-model="form.mobile_number"
+              :class="errors.mobile_number ? 'border-error-500' : 'border-gray-300 dark:border-gray-700'"
+              class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+              placeholder="Enter mobile number"
+            />
+            <p
+              x-show="errors.mobile_number"
+              x-text="errors.mobile_number"
+              class="text-error-500 mt-1 text-xs"
+            ></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Role & location -->
+    <div
+      class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+    >
+      <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+        <h2 class="text-lg font-medium text-gray-800 dark:text-white">
+          Role & County
+        </h2>
+      </div>
+      <div class="p-4 sm:p-6">
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div>
+            <label
+              for="role_id"
+              class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              >Role</label
+            >
+            <div class="relative z-20 bg-transparent">
+              <select
+                id="role_id"
+                x-model.number="form.role_id"
+                :class="errors.role_id ? 'border-error-500' : 'border-gray-300 dark:border-gray-700'"
+                class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full appearance-none rounded-lg border bg-transparent bg-none px-4 py-2.5 pr-11 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:bg-gray-900 dark:text-white/90"
+              >
+                <option
+                  value="0"
+                  class="text-gray-700 dark:bg-gray-900 dark:text-gray-400"
+                >
+                  Select Role
+                </option>
+                <template x-for="r in roles" :key="r.id">
+                  <option
+                    :value="r.id"
+                    x-text="r.role_name"
+                    class="text-gray-700 dark:bg-gray-900 dark:text-gray-400"
+                  ></option>
+                </template>
+              </select>
+              <span
+                class="pointer-events-none absolute top-1/2 right-4 z-30 -translate-y-1/2 text-gray-700 dark:text-gray-400"
+              >
+                <svg
+                  class="stroke-current"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396"
+                    stroke=""
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </span>
+            </div>
+            <p
+              x-show="errors.role_id"
+              x-text="errors.role_id"
+              class="text-error-500 mt-1 text-xs"
+            ></p>
+          </div>
+
+          <div>
+            <label
+              for="county_id"
+              class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              >County</label
+            >
+            <div class="relative z-20 bg-transparent">
+              <select
+                id="county_id"
+                x-model.number="form.county_id"
+                :class="errors.county_id ? 'border-error-500' : 'border-gray-300 dark:border-gray-700'"
+                class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full appearance-none rounded-lg border bg-transparent bg-none px-4 py-2.5 pr-11 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:bg-gray-900 dark:text-white/90"
+              >
+                <option
+                  value="0"
+                  class="text-gray-700 dark:bg-gray-900 dark:text-gray-400"
+                >
+                  Select County
+                </option>
+                <template x-for="c in counties" :key="c.id">
+                  <option
+                    :value="c.id"
+                    x-text="c.county_name + ', ' + c.state + ', ' + c.country"
+                    class="text-gray-700 dark:bg-gray-900 dark:text-gray-400"
+                  ></option>
+                </template>
+              </select>
+              <span
+                class="pointer-events-none absolute top-1/2 right-4 z-30 -translate-y-1/2 text-gray-700 dark:text-gray-400"
+              >
+                <svg
+                  class="stroke-current"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path
+                    d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396"
+                    stroke=""
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </span>
+            </div>
+            <p
+              x-show="errors.county_id"
+              x-text="errors.county_id"
+              class="text-error-500 mt-1 text-xs"
+            ></p>
+          </div>
+        </div>
+        <p class="mt-4 text-xs text-gray-500 dark:text-gray-400">
+          A username and temporary password are generated automatically after
+          the user is created.
+        </p>
+      </div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
+      <button
+        type="button"
+        @click="reset()"
+        class="shadow-theme-xs inline-flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-3 text-sm font-medium text-gray-700 ring-1 ring-gray-300 transition hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
+      >
+        Reset
+      </button>
+      <button
+        type="submit"
+        :disabled="busy || loading"
+        class="bg-brand-500 shadow-theme-xs hover:bg-brand-600 inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-medium text-white transition disabled:opacity-60"
+        x-text="busy ? 'Creating...' : 'Create User'"
+      ></button>
+    </div>
+  </form>
+</div>
+
+<script>
+  function createUserForm() {
+    // dev server (port other than 80): webpack proxy -> XAMPP
+    // hosted next to the PHP files: relative paths
+    const IS_DEV = window.location.port !== "" && window.location.port !== "80";
+    const API = IS_DEV
+      ? "/cuw-api/create_user_api.php"
+      : "../create_user_api.php";
+    const SIGNIN_PAGE = "signin.html";
+    const DASHBOARD_URL = IS_DEV
+      ? "https://cuftw.org/cuwapp/dashboard.php"
+      : "../dashboard.php";
+    const blank = () => ({
+      first_name: "",
+      last_name: "",
+      email: "",
+      mobile_number: "",
+      role_id: 0,
+      county_id: 0,
+    });
+
+    return {
+      roles: [],
+      counties: [],
+      form: blank(),
+      errors: {},
+      error: "",
+      forbidden: false,
+      loading: true,
+      busy: false,
+      created: null,
+      copied: false,
+      dashboardUrl: DASHBOARD_URL,
+      usersUrl: "users.html", // change to your users list page
+
+      init() {
+        this.loadOptions();
+      },
+
+      async api(action, opts = {}) {
+        const method = opts.method || "GET";
+        const response = await fetch(API + "?action=" + action, {
+          method,
+          credentials: "include",
+          headers:
+            method === "POST"
+              ? {
+                  "Content-Type": "application/json",
+                  "X-Requested-With": "XMLHttpRequest",
+                }
+              : { "X-Requested-With": "XMLHttpRequest" },
+          body: opts.body ? JSON.stringify(opts.body) : undefined,
+        });
+        const result = await response.json().catch(() => null);
+        return { status: response.status, result };
+      },
+
+      async loadOptions() {
+        this.loading = true;
+        this.error = "";
+        try {
+          const { status, result } = await this.api("options");
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return;
+          }
+          if (!result || !result.success) {
+            this.error =
+              (result && result.message) ||
+              "Could not load roles and counties. Check browser console (F12).";
+            return;
+          }
+          this.roles = result.data.roles;
+          this.counties = result.data.counties;
+        } catch (e) {
+          console.error("CREATE USER OPTIONS ERROR:", e);
+          this.error =
+            "Unable to connect to server. Check browser console (F12).";
+        } finally {
+          this.loading = false;
+        }
+      },
+
+      validate() {
+        const e = {};
+        const f = this.form;
+        if (!f.first_name.trim()) e.first_name = "First name is required";
+        if (!f.last_name.trim()) e.last_name = "Last name is required";
+        if (!f.email.trim()) e.email = "Email is required";
+        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim()))
+          e.email = "Invalid email address";
+        if (!f.mobile_number.trim())
+          e.mobile_number = "Mobile number is required";
+        if (!f.role_id) e.role_id = "Select a role";
+        if (!f.county_id) e.county_id = "Select a county";
+        this.errors = e;
+        return Object.keys(e).length === 0;
+      },
+
+      async submit() {
+        this.error = "";
+        if (!this.validate()) return;
+        this.busy = true;
+        try {
+          const { status, result } = await this.api("create", {
+            method: "POST",
+            body: this.form,
+          });
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return;
+          }
+          if (!result || !result.success) {
+            this.error =
+              (result && result.message) || "Could not create this user.";
+            return;
+          }
+          this.created = result.data; // { username, temp_password }
+          this.copied = false;
+          this.form = blank();
+          this.errors = {};
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (e) {
+          console.error("CREATE USER ERROR:", e);
+          this.error = "Unable to connect to server.";
+        } finally {
+          this.busy = false;
+        }
+      },
+
+      reset() {
+        this.form = blank();
+        this.errors = {};
+        this.error = "";
+      },
+
+      async copyCredentials() {
+        const text =
+          "Username: " +
+          this.created.username +
+          "\nTemporary password: " +
+          this.created.temp_password;
+        try {
+          await navigator.clipboard.writeText(text);
+          this.copied = true;
+          setTimeout(() => (this.copied = false), 2500);
+        } catch (e) {
+          this.error = "Could not copy. Please select and copy manually.";
+        }
+      },
+    };
+  }
+</script>

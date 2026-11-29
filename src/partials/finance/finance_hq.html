@@ -1,0 +1,1370 @@
+<div class="space-y-6" x-data="financeHq()">
+  <!-- Messages -->
+  <template x-if="forbidden">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+    >
+      Headquarters only.
+      <a class="underline" :href="dashboardUrl">Go to your dashboard</a>
+    </div>
+  </template>
+  <template x-if="error">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+      x-text="error"
+    ></div>
+  </template>
+  <template x-if="flash">
+    <div
+      class="border-success-200 bg-success-50 text-success-600 rounded-lg border px-4 py-3 text-sm"
+      x-text="flash"
+    ></div>
+  </template>
+
+  <div
+    class="rounded-2xl border border-gray-200 bg-white px-6 py-4 dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <p class="text-sm text-gray-500 dark:text-gray-400">
+      Signed in as <b class="text-gray-800 dark:text-white/90" x-text="me"></b>.
+      Only Headquarters can edit or delete bank accounts and funding.
+    </p>
+  </div>
+
+  <!-- ================= Bank account requests ================= -->
+  <div
+    class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+      <h2 class="text-lg font-medium text-gray-800 dark:text-white">
+        Bank Account Requests (<span x-text="bankReqs.length"></span>)
+      </h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400">
+        Approved by the Co-Leader and County Leader, then sent by the Treasurer.
+        After you confirm, the account is allotted to that person automatically
+        and replaces the old one. Full numbers are shown here for checking only.
+      </p>
+    </div>
+    <div class="space-y-4 p-4 sm:p-6">
+      <p x-show="loading" class="text-sm text-gray-500 dark:text-gray-400">
+        Loading...
+      </p>
+      <p
+        x-show="!loading && !forbidden && bankReqs.length === 0"
+        class="text-sm text-gray-500 dark:text-gray-400"
+      >
+        Nothing is waiting.
+      </p>
+
+      <template x-for="q in bankReqs" :key="q.id">
+        <div class="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+          <h3
+            class="text-base font-semibold text-gray-800 dark:text-white/90"
+            x-text="q.title"
+          ></h3>
+          <p
+            class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+            x-text="q.county + ' - ' + (q.person || '-') + ' (' + (q.person_role || '-') + ') - raised by ' + q.requester + ' on ' + q.created_on"
+          ></p>
+          <p
+            x-show="q.current"
+            class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+            x-text="q.current ? 'Current account: ' + q.current.bank_name + ' ****' + q.current.account_last4 + ' - it will be replaced.' : ''"
+          ></p>
+          <p
+            x-show="q.details"
+            class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+            x-text="'Reason: ' + q.details"
+          ></p>
+          <p
+            class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+            x-text="'Co-Leader note: ' + (q.co_note || '-') + ' | County Leader note: ' + (q.cl_note || '-') + (q.hq_referral_note ? ' | Treasurer: ' + q.hq_referral_note : '')"
+          ></p>
+
+          <template x-if="q.bank">
+            <div
+              class="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-3 font-mono text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+            >
+              <div x-text="'Holder: ' + q.bank.holder_name"></div>
+              <div
+                x-text="'Bank: ' + q.bank.bank_name + ' (' + q.bank.country_code + ', ' + q.bank.currency + ')'"
+              ></div>
+              <div x-text="'Account / IBAN: ' + q.bank.account_number"></div>
+              <div
+                x-text="'Bank code (' + (q.bank.bank_code_type || '-') + '): ' + (q.bank.bank_code || '-')"
+              ></div>
+              <div
+                x-text="'Account holder agreed to share: ' + (q.bank.holder_agreed_at || '-')"
+              ></div>
+            </div>
+          </template>
+
+          <div class="mt-4">
+            <label
+              class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              >Note (required when rejecting)</label
+            >
+            <textarea
+              rows="2"
+              x-model="drafts['b' + q.id]"
+              class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 w-full resize-y rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+            ></textarea>
+            <p
+              x-show="cardErrors['b' + q.id]"
+              x-text="cardErrors['b' + q.id]"
+              class="text-error-500 mt-1 text-xs"
+            ></p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                @click="bankDecision(q, 'confirm')"
+                :disabled="busyKey === 'b' + q.id"
+                class="bg-success-500 hover:bg-success-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+              >
+                Confirm account
+              </button>
+              <button
+                type="button"
+                @click="bankDecision(q, 'reject')"
+                :disabled="busyKey === 'b' + q.id"
+                class="bg-error-500 hover:bg-error-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+              >
+                Reject
+              </button>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <!-- ================= Active bank accounts ================= -->
+  <div
+    class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+      <h2 class="text-lg font-medium text-gray-800 dark:text-white">
+        Active Bank Accounts (<span x-text="activeBanks.length"></span>)
+      </h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400">
+        Edit or delete is possible only here. Deleting erases the account
+        number. Only the bank name and last 4 characters stay in old payment
+        records.
+      </p>
+    </div>
+    <div class="space-y-4 p-4 sm:p-6">
+      <!-- Edit panel -->
+      <div
+        x-show="editBank"
+        x-ref="bankEdit"
+        class="border-brand-500 rounded-xl border p-4"
+      >
+        <h3
+          class="mb-3 text-base font-semibold text-gray-800 dark:text-white/90"
+        >
+          Edit bank account
+        </h3>
+        <template x-if="editBank">
+          <div>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div>
+                <label
+                  class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                  >Account holder</label
+                >
+                <input
+                  type="text"
+                  x-model="editBank.holder_name"
+                  class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                />
+              </div>
+              <div>
+                <label
+                  class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                  >Bank name</label
+                >
+                <input
+                  type="text"
+                  x-model="editBank.bank_name"
+                  class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                />
+              </div>
+              <div>
+                <label
+                  class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                  >Country (2 letters)</label
+                >
+                <input
+                  type="text"
+                  maxlength="2"
+                  x-model="editBank.country_code"
+                  class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                />
+              </div>
+              <div>
+                <label
+                  class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                  >Currency (3 letters)</label
+                >
+                <input
+                  type="text"
+                  maxlength="3"
+                  x-model="editBank.currency"
+                  class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                />
+              </div>
+              <div>
+                <label
+                  class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                  >Account number / IBAN</label
+                >
+                <input
+                  type="text"
+                  x-model="editBank.account_number"
+                  class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                />
+              </div>
+              <div>
+                <label
+                  class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                  >Bank code (BIC / ABA / IFSC / BSB / transit)</label
+                >
+                <input
+                  type="text"
+                  x-model="editBank.bank_code"
+                  class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                />
+              </div>
+            </div>
+            <p
+              x-show="editBankError"
+              x-text="editBankError"
+              class="text-error-500 mt-3 text-sm"
+            ></p>
+            <div class="mt-4 flex gap-2">
+              <button
+                type="button"
+                @click="saveBank()"
+                :disabled="busyKey === 'bank-edit'"
+                class="bg-success-500 hover:bg-success-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+              >
+                Save changes
+              </button>
+              <button
+                type="button"
+                @click="editBank = null"
+                class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <p
+        x-show="!loading && !forbidden && activeBanks.length === 0"
+        class="text-sm text-gray-500 dark:text-gray-400"
+      >
+        No active bank accounts yet.
+      </p>
+
+      <div
+        class="custom-scrollbar overflow-x-auto"
+        x-show="activeBanks.length > 0"
+      >
+        <table class="w-full table-auto">
+          <thead>
+            <tr class="border-b border-gray-200 dark:border-gray-800">
+              <template
+                x-for="h in ['Person', 'County', 'Bank', 'Account', 'Active since']"
+                :key="h"
+              >
+                <th
+                  class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400"
+                  x-text="h"
+                ></th>
+              </template>
+              <th class="px-3 py-2"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
+            <template x-for="a in activeBanks" :key="a.id">
+              <tr>
+                <td
+                  class="px-3 py-2.5 text-sm text-gray-700 dark:text-gray-400"
+                >
+                  <div x-text="a.full_name"></div>
+                  <div class="text-xs text-gray-500" x-text="a.role_name"></div>
+                </td>
+                <td
+                  class="px-3 py-2.5 text-sm text-gray-700 dark:text-gray-400"
+                  x-text="a.county"
+                ></td>
+                <td
+                  class="px-3 py-2.5 text-sm text-gray-700 dark:text-gray-400"
+                >
+                  <div x-text="a.bank_name"></div>
+                  <div
+                    class="text-xs text-gray-500"
+                    x-text="a.holder_name + ' - ' + a.country_code + ', ' + a.currency"
+                  ></div>
+                </td>
+                <td
+                  class="px-3 py-2.5 text-sm whitespace-nowrap text-gray-700 dark:text-gray-400"
+                  x-text="'****' + a.account_last4"
+                ></td>
+                <td
+                  class="px-3 py-2.5 text-sm whitespace-nowrap text-gray-700 dark:text-gray-400"
+                  x-text="a.since"
+                ></td>
+                <td class="px-3 py-2.5 whitespace-nowrap">
+                  <button
+                    type="button"
+                    @click="startEditBank(a)"
+                    class="bg-brand-500 hover:bg-brand-600 rounded-lg px-3 py-1.5 text-xs font-medium text-white"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    @click="askDelete('bank', a)"
+                    class="bg-error-500 hover:bg-error-600 ml-1 rounded-lg px-3 py-1.5 text-xs font-medium text-white"
+                  >
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Referred expenses ================= -->
+  <div
+    class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+      <h2 class="text-lg font-medium text-gray-800 dark:text-white">
+        Referred Expenses (<span x-text="expenses.length"></span>)
+      </h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400">
+        The County Leader (or the Co-Leader, for the County Leader's own
+        expense) asked Headquarters before deciding. A rejection needs a note.
+      </p>
+    </div>
+    <div class="space-y-4 p-4 sm:p-6">
+      <p
+        x-show="!loading && !forbidden && expenses.length === 0"
+        class="text-sm text-gray-500 dark:text-gray-400"
+      >
+        Nothing is waiting.
+      </p>
+
+      <template x-for="e in expenses" :key="e.id">
+        <div class="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+          <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">
+            <span x-text="e.title"></span>
+            <span
+              class="ml-2 font-bold"
+              x-text="'$' + money(e.amount) + ' USD'"
+            ></span>
+          </h3>
+          <p
+            class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+            x-text="e.county + ' - raised by ' + e.requester + ' on ' + e.created_on + ' - ' + e.category + (e.payment_kind === 'vendor' ? ' - vendor ' + e.vendor_name : ' - reimbursement')"
+          ></p>
+          <p
+            x-show="e.currency_code !== 'USD' && e.original_amount !== null"
+            class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+            x-text="'Purchased for ' + money(e.original_amount) + ' ' + e.currency_code"
+          ></p>
+          <p
+            x-show="e.details"
+            class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+            x-text="'Purpose: ' + e.details"
+          ></p>
+          <p
+            class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+            x-text="'Referred by the ' + (e.hq_referred_by === 'co_leader' ? 'Co-Leader' : 'County Leader') + (e.hq_referral_note ? ': ' + e.hq_referral_note : '')"
+          ></p>
+
+          <div class="mt-4">
+            <label
+              class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              >Note (required when rejecting)</label
+            >
+            <textarea
+              rows="2"
+              x-model="drafts['e' + e.id]"
+              class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 w-full resize-y rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+            ></textarea>
+            <p
+              x-show="cardErrors['e' + e.id]"
+              x-text="cardErrors['e' + e.id]"
+              class="text-error-500 mt-1 text-xs"
+            ></p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                @click="expenseDecision(e, 'confirm')"
+                :disabled="busyKey === 'e' + e.id"
+                class="bg-success-500 hover:bg-success-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+              >
+                Confirm
+              </button>
+              <button
+                type="button"
+                @click="expenseDecision(e, 'reject')"
+                :disabled="busyKey === 'e' + e.id"
+                class="bg-error-500 hover:bg-error-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+              >
+                Reject
+              </button>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <!-- ================= County amount requests ================= -->
+  <div
+    class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+      <h2 class="text-lg font-medium text-gray-800 dark:text-white">
+        County Amount Requests (<span x-text="countyReqs.length"></span>)
+      </h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400">
+        Approved by the Co-Leader and County Leader. Approving sends the funds,
+        so a payment proof image is required.
+      </p>
+    </div>
+    <div class="space-y-4 p-4 sm:p-6">
+      <p
+        x-show="!loading && !forbidden && countyReqs.length === 0"
+        class="text-sm text-gray-500 dark:text-gray-400"
+      >
+        Nothing is waiting.
+      </p>
+
+      <template x-for="q in countyReqs" :key="q.id">
+        <div class="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+          <h3 class="text-base font-semibold text-gray-800 dark:text-white/90">
+            <span x-text="q.county"></span>
+            <span class="ml-2 font-bold" x-text="'$' + money(q.amount)"></span>
+          </h3>
+          <p
+            class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+            x-text="'Raised by ' + q.requester + ' on ' + q.created_on"
+          ></p>
+          <p
+            class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+            x-text="'Reason: ' + (q.details || '-')"
+          ></p>
+
+          <p
+            x-show="cardErrors['c' + q.id]"
+            x-text="cardErrors['c' + q.id]"
+            class="text-error-500 mt-2 text-xs"
+          ></p>
+
+          <details class="mt-3">
+            <summary class="text-brand-500 cursor-pointer text-sm font-medium">
+              Approve and send funds
+            </summary>
+            <div class="mt-3 space-y-3">
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div>
+                  <label
+                    class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                    >Amount to send</label
+                  >
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    x-model="drafts['a' + q.id]"
+                    class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                  />
+                </div>
+                <div>
+                  <label
+                    class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                    >Payment proof (image)</label
+                  >
+                  <input
+                    type="file"
+                    accept="image/*"
+                    @change="files['c' + q.id] = $event.target.files[0] || null"
+                    class="block w-full text-sm text-gray-500 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-gray-700 dark:text-gray-400 dark:file:bg-gray-800 dark:file:text-gray-300"
+                  />
+                </div>
+              </div>
+              <div>
+                <label
+                  class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                  >Amount details (optional)</label
+                >
+                <textarea
+                  rows="2"
+                  x-model="drafts['ca' + q.id]"
+                  class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 w-full resize-y rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                ></textarea>
+              </div>
+              <button
+                type="button"
+                @click="approveCounty(q)"
+                :disabled="busyKey === 'c' + q.id"
+                class="bg-success-500 hover:bg-success-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+                x-text="busyKey === 'c' + q.id ? 'Sending...' : 'Approve and send'"
+              ></button>
+            </div>
+          </details>
+
+          <details class="mt-3">
+            <summary class="text-brand-500 cursor-pointer text-sm font-medium">
+              Reject
+            </summary>
+            <div class="mt-3 space-y-3">
+              <div>
+                <label
+                  class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                  >Note (required)</label
+                >
+                <textarea
+                  rows="2"
+                  x-model="drafts['cn' + q.id]"
+                  class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 w-full resize-y rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                ></textarea>
+              </div>
+              <button
+                type="button"
+                @click="rejectCounty(q)"
+                :disabled="busyKey === 'c' + q.id"
+                class="bg-error-500 hover:bg-error-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+              >
+                Reject request
+              </button>
+            </div>
+          </details>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <!-- ================= Send funds ================= -->
+  <form
+    @submit.prevent="sendFunds()"
+    novalidate
+    class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+      <h2 class="text-lg font-medium text-gray-800 dark:text-white">
+        Send Funds to a County
+      </h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400">
+        The county balance only goes up after the county Treasurer accepts the
+        funds. If the money did not arrive, the Treasurer rejects it with a
+        note.
+      </p>
+    </div>
+    <div class="p-4 sm:p-6">
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div>
+          <label
+            class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+            >County</label
+          >
+          <div class="relative z-20 bg-transparent">
+            <select
+              x-model="sendForm.county_id"
+              :class="sendErrors.county_id ? 'border-error-500' : 'border-gray-300 dark:border-gray-700'"
+              class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full appearance-none rounded-lg border bg-transparent bg-none px-4 py-2.5 pr-11 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:bg-gray-900 dark:text-white/90"
+            >
+              <option
+                value=""
+                class="text-gray-700 dark:bg-gray-900 dark:text-gray-400"
+              >
+                Select county
+              </option>
+              <template x-for="c in counties" :key="c.id">
+                <option
+                  :value="c.id"
+                  x-text="c.name"
+                  class="text-gray-700 dark:bg-gray-900 dark:text-gray-400"
+                ></option>
+              </template>
+            </select>
+            <span
+              class="pointer-events-none absolute top-1/2 right-4 z-30 -translate-y-1/2 text-gray-700 dark:text-gray-400"
+            >
+              <svg
+                class="stroke-current"
+                width="20"
+                height="20"
+                viewBox="0 0 20 20"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396"
+                  stroke=""
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
+          </div>
+          <p
+            x-show="sendErrors.county_id"
+            x-text="sendErrors.county_id"
+            class="text-error-500 mt-1 text-xs"
+          ></p>
+        </div>
+
+        <div>
+          <label
+            class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+            >Amount (USD)</label
+          >
+          <input
+            type="number"
+            step="0.01"
+            min="0.01"
+            x-model="sendForm.amount"
+            :class="sendErrors.amount ? 'border-error-500' : 'border-gray-300 dark:border-gray-700'"
+            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:bg-gray-900 dark:text-white/90"
+          />
+          <p
+            x-show="sendErrors.amount"
+            x-text="sendErrors.amount"
+            class="text-error-500 mt-1 text-xs"
+          ></p>
+        </div>
+
+        <div class="col-span-full">
+          <label
+            class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+            >Amount details</label
+          >
+          <textarea
+            rows="3"
+            x-model="sendForm.note"
+            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 w-full resize-y rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+          ></textarea>
+        </div>
+
+        <div class="col-span-full">
+          <label
+            class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+            >Payment proof (image)</label
+          >
+          <input
+            type="file"
+            accept="image/*"
+            x-ref="sendProof"
+            @change="sendFile = $event.target.files[0] || null"
+            class="block w-full text-sm text-gray-500 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-gray-700 dark:text-gray-400 dark:file:bg-gray-800 dark:file:text-gray-300"
+          />
+          <p
+            x-show="sendErrors.proof"
+            x-text="sendErrors.proof"
+            class="text-error-500 mt-1 text-xs"
+          ></p>
+        </div>
+      </div>
+
+      <p
+        x-show="sendErrors.form"
+        x-text="sendErrors.form"
+        class="text-error-500 mt-4 text-sm"
+      ></p>
+
+      <div class="mt-5 flex justify-end">
+        <button
+          type="submit"
+          :disabled="busyKey === 'send' || loading"
+          class="bg-brand-500 shadow-theme-xs hover:bg-brand-600 inline-flex items-center justify-center rounded-lg px-4 py-3 text-sm font-medium text-white transition disabled:opacity-60"
+          x-text="busyKey === 'send' ? 'Sending...' : 'Send Funds'"
+        ></button>
+      </div>
+    </div>
+  </form>
+
+  <!-- ================= Recent fundings ================= -->
+  <div
+    class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+      <h2 class="text-lg font-medium text-gray-800 dark:text-white">
+        Recent Fundings
+      </h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400">
+        Waiting or rejected fundings can be edited (a rejected one is sent again
+        after you save) or deleted. Accepted fundings are part of the county
+        balance and are locked.
+      </p>
+    </div>
+    <div class="p-4 sm:p-6">
+      <p
+        x-show="!loading && !forbidden && fundings.length === 0"
+        class="text-sm text-gray-500 dark:text-gray-400"
+      >
+        No funds sent yet.
+      </p>
+
+      <div
+        class="custom-scrollbar overflow-x-auto"
+        x-show="fundings.length > 0"
+      >
+        <table class="w-full table-auto">
+          <thead>
+            <tr class="border-b border-gray-200 dark:border-gray-800">
+              <template
+                x-for="h in ['County', 'Amount', 'Sent', 'Status', 'Proof']"
+                :key="h"
+              >
+                <th
+                  class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400"
+                  x-text="h"
+                ></th>
+              </template>
+              <th class="px-3 py-2"></th>
+            </tr>
+          </thead>
+          <template x-for="f in fundings" :key="f.id">
+            <tbody
+              class="divide-y divide-gray-200 border-b border-gray-200 dark:divide-gray-800 dark:border-gray-800"
+            >
+              <tr>
+                <td
+                  class="px-3 py-2.5 text-sm text-gray-700 dark:text-gray-400"
+                >
+                  <div x-text="f.county"></div>
+                  <div class="text-xs text-gray-500" x-text="f.details"></div>
+                </td>
+                <td
+                  class="px-3 py-2.5 text-sm whitespace-nowrap text-gray-700 dark:text-gray-400"
+                  x-text="'$' + money(f.amount)"
+                ></td>
+                <td
+                  class="px-3 py-2.5 text-sm whitespace-nowrap text-gray-700 dark:text-gray-400"
+                  x-text="f.sent_on"
+                ></td>
+                <td
+                  class="px-3 py-2.5 text-sm text-gray-700 dark:text-gray-400"
+                >
+                  <span
+                    x-show="f.status === 'confirmed'"
+                    class="bg-success-50 text-success-600 dark:bg-success-500/15 text-theme-xs rounded-full px-2 py-0.5 font-medium"
+                    x-text="'Accepted ' + (f.confirmed_on || '')"
+                  ></span>
+                  <template x-if="f.status === 'rejected'">
+                    <div>
+                      <span
+                        class="bg-error-50 text-error-600 dark:bg-error-500/15 text-theme-xs rounded-full px-2 py-0.5 font-medium"
+                        x-text="'Rejected ' + (f.rejected_on || '')"
+                      ></span>
+                      <div
+                        class="mt-1 text-xs text-gray-500"
+                        x-text="'Treasurer: ' + (f.reject_note || '')"
+                      ></div>
+                    </div>
+                  </template>
+                  <template
+                    x-if="f.status !== 'confirmed' && f.status !== 'rejected'"
+                  >
+                    <div>
+                      <span
+                        class="bg-warning-50 text-warning-600 dark:bg-warning-500/15 text-theme-xs rounded-full px-2 py-0.5 font-medium"
+                        >Waiting for Treasurer</span
+                      >
+                      <div
+                        x-show="f.reject_note"
+                        class="mt-1 text-xs text-gray-500"
+                        x-text="'Earlier rejection: ' + (f.reject_note || '')"
+                      ></div>
+                    </div>
+                  </template>
+                </td>
+                <td class="px-3 py-2.5 text-sm">
+                  <a
+                    x-show="f.proof_url"
+                    :href="fileUrl(f.proof_url)"
+                    target="_blank"
+                    rel="noopener"
+                    class="text-brand-500 underline"
+                    >View</a
+                  >
+                </td>
+                <td class="px-3 py-2.5 whitespace-nowrap">
+                  <template x-if="f.status !== 'confirmed'">
+                    <div>
+                      <button
+                        type="button"
+                        @click="startEditFunding(f)"
+                        class="bg-brand-500 hover:bg-brand-600 rounded-lg px-3 py-1.5 text-xs font-medium text-white"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        @click="askDelete('funding', f)"
+                        class="bg-error-500 hover:bg-error-600 ml-1 rounded-lg px-3 py-1.5 text-xs font-medium text-white"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </template>
+                </td>
+              </tr>
+
+              <!-- Inline edit -->
+              <tr x-show="editFunding && editFunding.id === f.id">
+                <td colspan="6" class="px-3 py-4">
+                  <template x-if="editFunding && editFunding.id === f.id">
+                    <div class="border-brand-500 rounded-xl border p-4">
+                      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div>
+                          <label
+                            class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                            >Amount (USD)</label
+                          >
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0.01"
+                            x-model="editFunding.amount"
+                            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                            >New payment proof (leave empty to keep the old
+                            one)</label
+                          >
+                          <input
+                            type="file"
+                            accept="image/*"
+                            @change="editFunding.file = $event.target.files[0] || null"
+                            class="block w-full text-sm text-gray-500 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-gray-700 dark:text-gray-400 dark:file:bg-gray-800 dark:file:text-gray-300"
+                          />
+                        </div>
+                      </div>
+                      <div class="mt-4">
+                        <label
+                          class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                          >Amount details</label
+                        >
+                        <textarea
+                          rows="2"
+                          x-model="editFunding.note"
+                          class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 w-full resize-y rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                        ></textarea>
+                      </div>
+                      <p
+                        x-show="editFundingError"
+                        x-text="editFundingError"
+                        class="text-error-500 mt-2 text-sm"
+                      ></p>
+                      <div class="mt-4 flex gap-2">
+                        <button
+                          type="button"
+                          @click="saveFunding(f)"
+                          :disabled="busyKey === 'fund-edit'"
+                          class="bg-success-500 hover:bg-success-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+                          x-text="f.status === 'rejected' ? 'Save and send again' : 'Save'"
+                        ></button>
+                        <button
+                          type="button"
+                          @click="editFunding = null"
+                          class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  </template>
+                </td>
+              </tr>
+            </tbody>
+          </template>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete confirmation -->
+  <template x-if="del.open">
+    <div
+      class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 p-4"
+      @keydown.escape.window="del.open = false"
+    >
+      <div class="w-full max-w-md rounded-2xl bg-white p-6 dark:bg-gray-900">
+        <h4
+          class="text-lg font-semibold text-gray-800 dark:text-white/90"
+          x-text="del.type === 'bank' ? 'Delete bank account' : 'Delete funding'"
+        ></h4>
+        <p
+          class="mt-2 text-sm text-gray-500 dark:text-gray-400"
+          x-text="del.type === 'bank'
+            ? 'Delete this bank account? The account number is erased.'
+            : 'Delete this funding?'"
+        ></p>
+        <p
+          class="mt-2 text-sm font-medium text-gray-800 dark:text-white/90"
+          x-text="del.type === 'bank'
+            ? del.item.full_name + ' - ' + del.item.bank_name + ' ****' + del.item.account_last4
+            : del.item.county + ' - $' + money(del.item.amount)"
+        ></p>
+        <p
+          x-show="del.error"
+          x-text="del.error"
+          class="text-error-500 mt-3 text-sm"
+        ></p>
+        <div class="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            @click="del.open = false"
+            class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            @click="confirmDelete()"
+            :disabled="del.busy"
+            class="bg-error-500 hover:bg-error-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+            x-text="del.busy ? 'Deleting...' : 'Delete'"
+          ></button>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>
+
+<script>
+  function financeHq() {
+    // dev server (port other than 80): webpack proxy -> XAMPP
+    // hosted next to the PHP files: relative paths
+    const IS_DEV = window.location.port !== "" && window.location.port !== "80";
+    const API = IS_DEV
+      ? "/cuw-api/finance_hq_api.php"
+      : "../finance_hq_api.php";
+    // proof images are saved by PHP, so they are served by XAMPP, not by the dev server
+    const CUW_BASE_URL = "https://cuftw.org/cuwapp";
+    const FILE_BASE = IS_DEV ? "https://cuftw.org/cuwapp/" : "../";
+    const SIGNIN_PAGE = "signin.html";
+    const DASHBOARD_URL = IS_DEV
+      ? "https://cuftw.org/cuwapp/dashboard.php"
+      : "../dashboard.php";
+
+    const blankSend = () => ({ county_id: "", amount: "", note: "" });
+
+    return {
+      me: "",
+      csrf: "",
+      sendToken: "",
+      counties: [],
+      bankReqs: [],
+      activeBanks: [],
+      expenses: [],
+      countyReqs: [],
+      fundings: [],
+
+      drafts: {}, // notes and amounts typed in the cards
+      files: {}, // proof files chosen in the county request cards
+      cardErrors: {},
+      busyKey: null,
+
+      editBank: null,
+      editBankError: "",
+      editFunding: null,
+      editFundingError: "",
+
+      sendForm: blankSend(),
+      sendFile: null,
+      sendErrors: {},
+
+      del: { open: false, type: "", item: null, busy: false, error: "" },
+      error: "",
+      flash: "",
+      forbidden: false,
+      loading: true,
+      dashboardUrl: DASHBOARD_URL,
+
+      init() {
+        this.load();
+      },
+
+      // ---- requests
+      async request(action, { query = {}, fields = null, file = null } = {}) {
+        const qs = new URLSearchParams({ action, ...query });
+        const opts = {
+          credentials: "include",
+          headers: { "X-Requested-With": "XMLHttpRequest" },
+        };
+        if (fields) {
+          const fd = new FormData();
+          fd.append("csrf", this.csrf);
+          Object.entries(fields).forEach(([k, v]) =>
+            fd.append(k, v == null ? "" : v),
+          );
+          if (file) fd.append("proof", file);
+          opts.method = "POST";
+          opts.body = fd; // the browser sets the multipart header itself
+        }
+        const response = await fetch(API + "?" + qs, opts);
+        const result = await response.json().catch(() => null);
+        return { status: response.status, result };
+      },
+
+      async load() {
+        this.loading = true;
+        try {
+          const { status, result } = await this.request("list");
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return;
+          }
+          if (!result || !result.success) {
+            this.error =
+              (result && result.message) ||
+              "Could not load the page. Check browser console (F12).";
+            return;
+          }
+          const d = result.data;
+          this.me = d.me;
+          this.csrf = d.csrf;
+          this.sendToken = d.send_token;
+          this.counties = d.counties;
+          this.bankReqs = d.bank_reqs;
+          this.activeBanks = d.active_banks;
+          this.expenses = d.expenses;
+          this.countyReqs = d.county_reqs;
+          this.fundings = d.fundings;
+          this.countyReqs.forEach((q) => {
+            if (this.drafts["a" + q.id] === undefined)
+              this.drafts["a" + q.id] = String(q.amount);
+          });
+          this.cardErrors = {};
+        } catch (e) {
+          console.error("FINANCE HQ LOAD ERROR:", e);
+          this.error =
+            "Unable to connect to server. Check browser console (F12).";
+        } finally {
+          this.loading = false;
+        }
+      },
+
+      // Runs one change. Returns the message on success, otherwise shows the error and returns null.
+      async act(key, action, fields, file, setError) {
+        this.busyKey = key;
+        try {
+          const { status, result } = await this.request(action, {
+            fields,
+            file,
+          });
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return null;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return null;
+          }
+          if (result && result.data && result.data.send_token) {
+            this.sendToken = result.data.send_token; // a new one-time token
+          }
+          if (!result || !result.success) {
+            setError(
+              (result && result.message) ||
+                "Something went wrong. Please try again",
+            );
+            return null;
+          }
+          return result.message;
+        } catch (e) {
+          console.error("FINANCE HQ ERROR:", e);
+          setError("Unable to connect to server.");
+          return null;
+        } finally {
+          this.busyKey = null;
+        }
+      },
+
+      async done(msg) {
+        this.flash = msg;
+        this.error = "";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        setTimeout(() => (this.flash = ""), 6000);
+        await this.load();
+      },
+
+      // ---- display helpers
+      money(v) {
+        return Number(v || 0).toLocaleString(undefined, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+      },
+      fileUrl(path) {
+        path = String(path || "");
+        if (/^(https?:)?\/\//i.test(path)) return path;
+        if (path.startsWith("/")) return IS_DEV ? CUW_BASE_URL + path : path;
+        return FILE_BASE + path;
+      },
+
+      // ---- bank account requests
+      async bankDecision(q, decision) {
+        const key = "b" + q.id;
+        const note = (this.drafts[key] || "").trim();
+        this.cardErrors[key] = "";
+        if (decision === "reject" && note.length < 3) {
+          this.cardErrors[key] = "A note is required when you reject";
+          return;
+        }
+        const msg = await this.act(
+          key,
+          "bank_decision",
+          { id: q.id, decision, note },
+          null,
+          (m) => (this.cardErrors[key] = m),
+        );
+        if (msg) {
+          delete this.drafts[key];
+          await this.done(msg);
+        }
+      },
+
+      // ---- active bank accounts
+      async startEditBank(a) {
+        this.editBankError = "";
+        try {
+          const { status, result } = await this.request("get_bank", {
+            query: { id: a.id },
+          });
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return;
+          }
+          if (!result || !result.success) {
+            this.error =
+              (result && result.message) || "Active bank account not found";
+            return;
+          }
+          this.editBank = { ...result.data };
+          this.$nextTick(() =>
+            this.$refs.bankEdit.scrollIntoView({
+              behavior: "smooth",
+              block: "center",
+            }),
+          );
+        } catch (e) {
+          console.error("BANK LOAD ERROR:", e);
+          this.error = "Unable to connect to server.";
+        }
+      },
+
+      async saveBank() {
+        const b = this.editBank;
+        this.editBankError = "";
+        if (
+          b.holder_name.trim().length < 2 ||
+          b.bank_name.trim().length < 2 ||
+          !/^[A-Za-z]{3}$/.test(b.currency.trim())
+        ) {
+          this.editBankError =
+            "Fill the holder, bank name and a 3-letter currency";
+          return;
+        }
+        const msg = await this.act(
+          "bank-edit",
+          "edit_bank",
+          {
+            id: b.id,
+            holder_name: b.holder_name,
+            bank_name: b.bank_name,
+            country_code: b.country_code,
+            currency: b.currency,
+            account_number: b.account_number,
+            bank_code: b.bank_code,
+          },
+          null,
+          (m) => (this.editBankError = m),
+        );
+        if (msg) {
+          this.editBank = null;
+          await this.done(msg);
+        }
+      },
+
+      // ---- referred expenses
+      async expenseDecision(e, decision) {
+        const key = "e" + e.id;
+        const note = (this.drafts[key] || "").trim();
+        this.cardErrors[key] = "";
+        if (decision === "reject" && note.length < 3) {
+          this.cardErrors[key] = "A note is required when you reject";
+          return;
+        }
+        const msg = await this.act(
+          key,
+          "expense_decision",
+          { id: e.id, decision, note },
+          null,
+          (m) => (this.cardErrors[key] = m),
+        );
+        if (msg) {
+          delete this.drafts[key];
+          await this.done(msg);
+        }
+      },
+
+      // ---- county amount requests
+      async approveCounty(q) {
+        const key = "c" + q.id;
+        const amount = String(this.drafts["a" + q.id] || "").trim();
+        const file = this.files[key] || null;
+        this.cardErrors[key] = "";
+        if (!(Number(amount) > 0)) {
+          this.cardErrors[key] = "Enter an amount greater than 0";
+          return;
+        }
+        if (!file) {
+          this.cardErrors[key] =
+            "Upload the payment proof (image) to send the funds";
+          return;
+        }
+        const msg = await this.act(
+          key,
+          "county_decision",
+          {
+            id: q.id,
+            decision: "approve",
+            amount,
+            note: (this.drafts["ca" + q.id] || "").trim(),
+          },
+          file,
+          (m) => (this.cardErrors[key] = m),
+        );
+        if (msg) {
+          delete this.files[key];
+          await this.done(msg);
+        }
+      },
+
+      async rejectCounty(q) {
+        const key = "c" + q.id;
+        const note = (this.drafts["cn" + q.id] || "").trim();
+        this.cardErrors[key] = "";
+        if (note.length < 3) {
+          this.cardErrors[key] = "A note is required when you reject";
+          return;
+        }
+        const msg = await this.act(
+          key,
+          "county_decision",
+          { id: q.id, decision: "reject", note },
+          null,
+          (m) => (this.cardErrors[key] = m),
+        );
+        if (msg) await this.done(msg);
+      },
+
+      // ---- send funds
+      async sendFunds() {
+        const f = this.sendForm;
+        const e = {};
+        if (!f.county_id) e.county_id = "Select a county";
+        if (!(Number(f.amount) > 0))
+          e.amount = "Enter an amount greater than 0";
+        if (!this.sendFile) e.proof = "Upload the payment proof (image)";
+        this.sendErrors = e;
+        if (Object.keys(e).length) return;
+
+        const msg = await this.act(
+          "send",
+          "send_funding",
+          {
+            county_id: f.county_id,
+            amount: f.amount,
+            note: f.note.trim(),
+            form_token: this.sendToken,
+          },
+          this.sendFile,
+          (m) => (this.sendErrors = { form: m }),
+        );
+        if (msg) {
+          this.sendForm = blankSend();
+          this.sendFile = null;
+          if (this.$refs.sendProof) this.$refs.sendProof.value = "";
+          await this.done(msg);
+        }
+      },
+
+      // ---- fundings
+      startEditFunding(f) {
+        this.editFundingError = "";
+        this.editFunding = {
+          id: f.id,
+          amount: String(f.amount),
+          note: f.details || "",
+          file: null,
+        };
+      },
+
+      async saveFunding(f) {
+        const e = this.editFunding;
+        this.editFundingError = "";
+        if (!(Number(e.amount) > 0)) {
+          this.editFundingError = "Enter an amount greater than 0";
+          return;
+        }
+        const msg = await this.act(
+          "fund-edit",
+          "edit_funding",
+          { id: f.id, amount: e.amount, note: e.note.trim() },
+          e.file,
+          (m) => (this.editFundingError = m),
+        );
+        if (msg) {
+          this.editFunding = null;
+          await this.done(msg);
+        }
+      },
+
+      // ---- delete (bank accounts and fundings share one popup)
+      askDelete(type, item) {
+        this.del = { open: true, type, item, busy: false, error: "" };
+      },
+
+      async confirmDelete() {
+        const { type, item } = this.del;
+        this.del.busy = true;
+        this.del.error = "";
+        const msg = await this.act(
+          "del",
+          type === "bank" ? "delete_bank" : "delete_funding",
+          { id: item.id },
+          null,
+          (m) => (this.del.error = m),
+        );
+        this.del.busy = false;
+        if (msg) {
+          this.del.open = false;
+          await this.done(msg);
+        }
+      },
+    };
+  }
+</script>

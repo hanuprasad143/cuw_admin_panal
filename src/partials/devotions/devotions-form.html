@@ -1,0 +1,695 @@
+<div class="space-y-6" x-data="devotionsPage()" x-ref="top">
+  <!-- Messages -->
+  <template x-if="forbidden">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+    >
+      Headquarters (Super Admin) only.
+      <a class="underline" :href="dashboardUrl">Go to your dashboard</a>
+    </div>
+  </template>
+  <template x-if="error">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+      x-text="error"
+    ></div>
+  </template>
+  <template x-if="flash">
+    <div
+      class="border-success-200 bg-success-50 text-success-600 rounded-lg border px-4 py-3 text-sm"
+      x-text="flash"
+    ></div>
+  </template>
+
+  <form @submit.prevent="submit()" novalidate class="space-y-6">
+    <!-- Devotion details -->
+    <div
+      class="rounded-2xl border bg-white dark:bg-white/[0.03]"
+      :class="editingId ? 'border-brand-500' : 'border-gray-200 dark:border-gray-800'"
+    >
+      <div
+        class="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-gray-800"
+      >
+        <h2
+          class="text-lg font-medium text-gray-800 dark:text-white"
+          x-text="editingId ? 'Edit Devotion' : 'Devotion Details'"
+        ></h2>
+        <button
+          type="button"
+          x-show="editingId"
+          @click="cancelEdit()"
+          class="text-sm font-medium text-gray-500 underline dark:text-gray-400"
+        >
+          Cancel edit
+        </button>
+      </div>
+      <div class="p-4 sm:p-6">
+        <p class="mb-5 text-sm text-gray-500 dark:text-gray-400">
+          Every member of the chosen counties sees the devotion in the app as
+          "Today's Devotion" on the date you pick. It moves to their Devotion
+          History afterwards.
+        </p>
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div class="col-span-full">
+            <label
+              for="title"
+              class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              >Title</label
+            >
+            <input
+              type="text"
+              id="title"
+              maxlength="200"
+              x-model="form.title"
+              :class="errors.title ? 'border-error-500' : 'border-gray-300 dark:border-gray-700'"
+              class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+              placeholder="e.g. Walking in Faith"
+            />
+            <p
+              x-show="errors.title"
+              x-text="errors.title"
+              class="text-error-500 mt-1 text-xs"
+            ></p>
+          </div>
+
+          <div>
+            <label
+              for="scripture_ref"
+              class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              >Scripture Reference (optional)</label
+            >
+            <input
+              type="text"
+              id="scripture_ref"
+              maxlength="100"
+              x-model="form.scripture_ref"
+              :class="errors.scripture_ref ? 'border-error-500' : 'border-gray-300 dark:border-gray-700'"
+              class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+              placeholder="e.g. Hebrews 11:1"
+            />
+            <p
+              x-show="errors.scripture_ref"
+              x-text="errors.scripture_ref"
+              class="text-error-500 mt-1 text-xs"
+            ></p>
+          </div>
+
+          <div>
+            <label
+              for="devotion_date"
+              class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              >Devotion Date</label
+            >
+            <input
+              type="date"
+              id="devotion_date"
+              x-model="form.devotion_date"
+              :class="errors.devotion_date ? 'border-error-500' : 'border-gray-300 dark:border-gray-700'"
+              class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:bg-gray-900 dark:text-white/90"
+            />
+            <p
+              x-show="errors.devotion_date"
+              x-text="errors.devotion_date"
+              class="text-error-500 mt-1 text-xs"
+            ></p>
+          </div>
+
+          <div class="col-span-full">
+            <label
+              for="verse_text"
+              class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              >Verse Text (optional)</label
+            >
+            <textarea
+              id="verse_text"
+              rows="3"
+              maxlength="2000"
+              x-model="form.verse_text"
+              :class="errors.verse_text ? 'border-error-500' : 'border-gray-300 dark:border-gray-700'"
+              class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 w-full resize-none rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+              placeholder="The verse as it should appear in the app"
+            ></textarea>
+            <p
+              x-show="errors.verse_text"
+              x-text="errors.verse_text"
+              class="text-error-500 mt-1 text-xs"
+            ></p>
+          </div>
+
+          <div class="col-span-full">
+            <label
+              for="content"
+              class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+              >Devotion Text</label
+            >
+            <textarea
+              id="content"
+              rows="9"
+              maxlength="20000"
+              x-model="form.content"
+              :class="errors.content ? 'border-error-500' : 'border-gray-300 dark:border-gray-700'"
+              class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 w-full resize-y rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+              placeholder="Write the devotion. The app can also read it aloud."
+            ></textarea>
+            <p
+              x-show="errors.content"
+              x-text="errors.content"
+              class="text-error-500 mt-1 text-xs"
+            ></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Audience -->
+    <div
+      class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+    >
+      <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+        <h2 class="text-lg font-medium text-gray-800 dark:text-white">
+          Send To
+        </h2>
+      </div>
+      <div class="p-4 sm:p-6">
+        <div class="flex flex-wrap gap-6">
+          <label
+            class="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-400"
+          >
+            <input
+              type="radio"
+              value="all"
+              x-model="form.audience"
+              class="accent-brand-500 h-4 w-4"
+            />
+            All counties
+          </label>
+          <label
+            class="flex cursor-pointer items-center gap-2 text-sm text-gray-700 dark:text-gray-400"
+          >
+            <input
+              type="radio"
+              value="selected"
+              x-model="form.audience"
+              class="accent-brand-500 h-4 w-4"
+            />
+            Selected counties
+          </label>
+        </div>
+
+        <div x-show="form.audience === 'selected'" class="mt-5">
+          <div
+            class="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <input
+              type="text"
+              x-model="countySearch"
+              placeholder="Search counties..."
+              class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-10 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden sm:w-72 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+            />
+            <div class="flex items-center gap-3 text-sm">
+              <span
+                class="text-gray-500 dark:text-gray-400"
+                x-text="form.county_ids.length + ' selected'"
+              ></span>
+              <button
+                type="button"
+                @click="selectAllCounties()"
+                class="text-brand-500 underline"
+              >
+                Select all
+              </button>
+              <button
+                type="button"
+                @click="form.county_ids = []"
+                class="text-brand-500 underline"
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div
+            class="custom-scrollbar max-h-64 overflow-y-auto rounded-lg border p-2"
+            :class="errors.county_ids ? 'border-error-500' : 'border-gray-300 dark:border-gray-700'"
+          >
+            <template x-for="c in filteredCounties()" :key="c.id">
+              <label
+                class="flex cursor-pointer items-center gap-3 rounded px-2 py-1.5 text-sm text-gray-700 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-white/5"
+              >
+                <input
+                  type="checkbox"
+                  :checked="form.county_ids.includes(c.id)"
+                  @change="toggleCounty(c.id)"
+                  class="accent-brand-500 h-4 w-4"
+                />
+                <span
+                  x-text="c.county_name + ', ' + c.state + ', ' + c.country"
+                ></span>
+              </label>
+            </template>
+            <p
+              x-show="!loading && filteredCounties().length === 0"
+              class="px-2 py-3 text-sm text-gray-500 dark:text-gray-400"
+            >
+              No counties found.
+            </p>
+          </div>
+          <p
+            x-show="errors.county_ids"
+            x-text="errors.county_ids"
+            class="text-error-500 mt-1 text-xs"
+          ></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
+      <button
+        type="button"
+        @click="editingId ? cancelEdit() : resetForm()"
+        class="shadow-theme-xs inline-flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-3 text-sm font-medium text-gray-700 ring-1 ring-gray-300 transition hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
+        x-text="editingId ? 'Cancel' : 'Reset'"
+      ></button>
+      <button
+        type="submit"
+        :disabled="busy || loading"
+        class="bg-brand-500 shadow-theme-xs hover:bg-brand-600 inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-medium text-white transition disabled:opacity-60"
+        x-text="busy ? 'Saving...' : (editingId ? 'Save Changes' : 'Post Devotion')"
+      ></button>
+    </div>
+  </form>
+
+  <!-- Posted devotions -->
+  <div
+    class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+      <h2 class="text-lg font-medium text-gray-800 dark:text-white">
+        Posted Devotions
+      </h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400">
+        Latest 50 devotions.
+      </p>
+    </div>
+    <div class="p-4 sm:p-6">
+      <p x-show="loading" class="text-sm text-gray-500 dark:text-gray-400">
+        Loading devotions...
+      </p>
+      <p
+        x-show="!loading && !forbidden && devotions.length === 0"
+        class="text-sm text-gray-500 dark:text-gray-400"
+      >
+        No devotions yet.
+      </p>
+
+      <div class="space-y-4">
+        <template x-for="d in devotions" :key="d.id">
+          <div
+            class="rounded-xl border p-4"
+            :class="editingId === d.id ? 'border-brand-500' : 'border-gray-200 dark:border-gray-800'"
+          >
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3
+                  class="text-base font-semibold text-gray-800 dark:text-white/90"
+                  x-text="d.title"
+                ></h3>
+                <p class="text-sm text-gray-500 dark:text-gray-400">
+                  <span x-text="d.date_text"></span>
+                  <span
+                    x-show="d.scripture_ref"
+                    x-text="' · ' + d.scripture_ref"
+                  ></span>
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span
+                  x-show="d.is_future"
+                  class="bg-warning-50 text-warning-600 dark:bg-warning-500/15 text-theme-xs rounded-full px-2 py-0.5 font-medium"
+                  >Scheduled</span
+                >
+                <span
+                  x-show="!d.is_future"
+                  class="bg-success-50 text-success-600 dark:bg-success-500/15 text-theme-xs rounded-full px-2 py-0.5 font-medium"
+                  >Live</span
+                >
+                <button
+                  type="button"
+                  @click="startEdit(d)"
+                  class="bg-brand-500 hover:bg-brand-600 rounded-lg px-3 py-1.5 text-xs font-medium text-white"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  @click="askDelete(d)"
+                  class="bg-error-500 hover:bg-error-600 rounded-lg px-3 py-1.5 text-xs font-medium text-white"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+
+            <p
+              class="mt-3 text-sm whitespace-pre-line text-gray-700 dark:text-gray-400"
+              x-text="preview(d.content)"
+            ></p>
+
+            <div
+              class="mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400"
+            >
+              <span
+                class="bg-brand-50 text-brand-500 dark:bg-brand-500/15 text-theme-xs rounded-full px-2 py-0.5 font-medium"
+                x-text="audienceText(d)"
+              ></span>
+              <span
+                x-show="d.audience === 'selected' && d.county_names"
+                x-text="d.county_names"
+              ></span>
+              <span x-text="'· Read by ' + d.reads_count + ' member(s)'"></span>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete confirmation -->
+  <template x-if="del.open">
+    <div
+      class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 p-4"
+      @keydown.escape.window="del.open = false"
+    >
+      <div class="w-full max-w-md rounded-2xl bg-white p-6 dark:bg-gray-900">
+        <h4 class="text-lg font-semibold text-gray-800 dark:text-white/90">
+          Delete devotion
+        </h4>
+        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+          Delete
+          <b
+            class="text-gray-800 dark:text-white/90"
+            x-text="del.item.title"
+          ></b
+          >? Members will no longer see it, and its
+          <span x-text="del.item.reads_count"></span> read mark(s) are removed.
+          This cannot be undone.
+        </p>
+        <p
+          x-show="del.error"
+          x-text="del.error"
+          class="text-error-500 mt-3 text-sm"
+        ></p>
+        <div class="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            @click="del.open = false"
+            class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            @click="deleteDevotion()"
+            :disabled="del.busy"
+            class="bg-error-500 hover:bg-error-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+            x-text="del.busy ? 'Deleting...' : 'Delete'"
+          ></button>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>
+
+<script>
+  function devotionsPage() {
+    // dev server (port other than 80): webpack proxy -> XAMPP
+    // hosted next to the PHP files: relative paths
+    const IS_DEV = window.location.port !== "" && window.location.port !== "80";
+    const API = IS_DEV ? "/cuw-api/devotions_api.php" : "../devotions_api.php";
+    const SIGNIN_PAGE = "signin.html";
+    const DASHBOARD_URL = IS_DEV
+      ? "https://cuftw.org/cuwapp/dashboard.php"
+      : "../dashboard.php";
+
+    const todayStr = () => {
+      const d = new Date();
+      const p = (n) => String(n).padStart(2, "0");
+      return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+    };
+    const blank = () => ({
+      title: "",
+      scripture_ref: "",
+      verse_text: "",
+      content: "",
+      devotion_date: todayStr(),
+      audience: "all",
+      county_ids: [],
+    });
+
+    return {
+      devotions: [],
+      counties: [],
+      form: blank(),
+      editingId: null,
+      errors: {},
+      error: "",
+      flash: "",
+      forbidden: false,
+      loading: true,
+      busy: false,
+      countySearch: "",
+      dashboardUrl: DASHBOARD_URL,
+      del: { open: false, item: null, busy: false, error: "" },
+
+      init() {
+        this.load();
+      },
+
+      async api(action, opts = {}) {
+        const method = opts.method || "GET";
+        const response = await fetch(API + "?action=" + action, {
+          method,
+          credentials: "include",
+          headers:
+            method === "POST"
+              ? {
+                  "Content-Type": "application/json",
+                  "X-Requested-With": "XMLHttpRequest",
+                }
+              : { "X-Requested-With": "XMLHttpRequest" },
+          body: opts.body ? JSON.stringify(opts.body) : undefined,
+        });
+        const result = await response.json().catch(() => null);
+        return { status: response.status, result };
+      },
+
+      async load() {
+        this.loading = true;
+        try {
+          const { status, result } = await this.api("list");
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return;
+          }
+          if (!result || !result.success) {
+            this.error =
+              (result && result.message) ||
+              "Could not load devotions. Check browser console (F12).";
+            return;
+          }
+          this.devotions = result.data.devotions;
+          this.counties = result.data.counties;
+        } catch (e) {
+          console.error("DEVOTIONS LOAD ERROR:", e);
+          this.error =
+            "Unable to connect to server. Check browser console (F12).";
+        } finally {
+          this.loading = false;
+        }
+      },
+
+      // ---- counties checklist
+      filteredCounties() {
+        const q = this.countySearch.trim().toLowerCase();
+        if (!q) return this.counties;
+        return this.counties.filter((c) =>
+          (c.county_name + " " + c.state + " " + c.country)
+            .toLowerCase()
+            .includes(q),
+        );
+      },
+      toggleCounty(id) {
+        const i = this.form.county_ids.indexOf(id);
+        if (i === -1) this.form.county_ids.push(id);
+        else this.form.county_ids.splice(i, 1);
+      },
+      selectAllCounties() {
+        const ids = new Set(this.form.county_ids);
+        this.filteredCounties().forEach((c) => ids.add(c.id));
+        this.form.county_ids = [...ids];
+      },
+
+      // ---- list helpers
+      preview(text) {
+        text = String(text || "");
+        return text.length > 180 ? text.slice(0, 180) + "..." : text;
+      },
+      audienceText(d) {
+        if (d.audience === "all") return "All counties";
+        return (
+          d.county_count + " " + (d.county_count === 1 ? "county" : "counties")
+        );
+      },
+
+      // ---- form
+      validate() {
+        const e = {};
+        const f = this.form;
+        const title = f.title.trim();
+        const content = f.content.trim();
+        if (title.length < 3)
+          e.title = "Enter a title with at least 3 characters.";
+        else if (title.length > 200)
+          e.title = "The title cannot exceed 200 characters.";
+        if (f.scripture_ref.trim().length > 100)
+          e.scripture_ref =
+            "The scripture reference cannot exceed 100 characters.";
+        if (f.verse_text.trim().length > 2000)
+          e.verse_text = "The verse text cannot exceed 2000 characters.";
+        if (content.length < 10)
+          e.content = "Write the devotion text (at least 10 characters).";
+        else if (content.length > 20000)
+          e.content =
+            "The devotion text is too long (maximum 20000 characters).";
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(f.devotion_date))
+          e.devotion_date = "Choose a valid devotion date.";
+        if (f.audience === "selected" && f.county_ids.length === 0)
+          e.county_ids =
+            'Select at least one county, or choose "All counties".';
+        this.errors = e;
+        return Object.keys(e).length === 0;
+      },
+
+      showFlash(msg) {
+        this.flash = msg;
+        setTimeout(() => (this.flash = ""), 6000);
+      },
+
+      scrollTop() {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+
+      async submit() {
+        this.error = "";
+        this.flash = "";
+        if (!this.validate()) return;
+        this.busy = true;
+        try {
+          const body = { ...this.form };
+          if (body.audience === "all") body.county_ids = [];
+          if (this.editingId) body.id = this.editingId;
+
+          const { status, result } = await this.api(
+            this.editingId ? "update" : "create",
+            {
+              method: "POST",
+              body,
+            },
+          );
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return;
+          }
+          if (!result || !result.success) {
+            this.error =
+              (result && result.message) || "Could not save this devotion.";
+            this.scrollTop();
+            return;
+          }
+          this.showFlash(result.message);
+          this.resetForm();
+          await this.load();
+          this.scrollTop();
+        } catch (e) {
+          console.error("DEVOTION SAVE ERROR:", e);
+          this.error = "Unable to connect to server.";
+        } finally {
+          this.busy = false;
+        }
+      },
+
+      resetForm() {
+        this.form = blank();
+        this.editingId = null;
+        this.errors = {};
+        this.error = "";
+        this.countySearch = "";
+      },
+
+      startEdit(d) {
+        this.editingId = d.id;
+        this.form = {
+          title: d.title || "",
+          scripture_ref: d.scripture_ref || "",
+          verse_text: d.verse_text || "",
+          content: d.content || "",
+          devotion_date: d.devotion_date || todayStr(),
+          audience: d.audience === "selected" ? "selected" : "all",
+          county_ids: [...(d.county_ids || [])],
+        };
+        this.errors = {};
+        this.error = "";
+        this.flash = "";
+        this.scrollTop();
+      },
+
+      cancelEdit() {
+        this.resetForm();
+      },
+
+      // ---- delete
+      askDelete(d) {
+        this.del = { open: true, item: d, busy: false, error: "" };
+      },
+
+      async deleteDevotion() {
+        const d = this.del.item;
+        this.del.busy = true;
+        this.del.error = "";
+        try {
+          const { status, result } = await this.api("delete", {
+            method: "POST",
+            body: { id: d.id },
+          });
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return;
+          }
+          if (!result || !result.success) {
+            this.del.error =
+              (result && result.message) || "Could not delete this devotion.";
+            return;
+          }
+          if (this.editingId === d.id) this.resetForm();
+          this.del.open = false;
+          this.showFlash(result.message);
+          await this.load();
+        } catch (e) {
+          console.error("DEVOTION DELETE ERROR:", e);
+          this.del.error = "Unable to connect to server.";
+        } finally {
+          this.del.busy = false;
+        }
+      },
+    };
+  }
+</script>

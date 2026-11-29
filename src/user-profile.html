@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0"
+    />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>User Profile | CUW</title>
+  </head>
+  <body
+    x-data="{ page: 'profile', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false }"
+    x-init="
+         darkMode = JSON.parse(localStorage.getItem('darkMode')) ?? false;
+         $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)))"
+    :class="{'dark bg-gray-900': darkMode === true}"
+  >
+    <!-- ===== Preloader Start ===== -->
+    <include src="./partials/preloader.html"></include>
+    <!-- ===== Preloader End ===== -->
+
+    <!-- ===== Page Wrapper Start ===== -->
+    <div class="flex h-screen overflow-hidden">
+      <!-- ===== Sidebar Start ===== -->
+      <include src="./partials/sidebar.html"></include>
+      <!-- ===== Sidebar End ===== -->
+
+      <!-- ===== Content Area Start ===== -->
+      <div
+        class="relative flex flex-1 flex-col overflow-x-hidden overflow-y-auto"
+      >
+        <!-- Small Device Overlay Start -->
+        <include src="./partials/overlay.html" />
+        <!-- Small Device Overlay End -->
+
+        <!-- ===== Header Start ===== -->
+        <include src="./partials/header.html" />
+        <!-- ===== Header End ===== -->
+
+        <!-- ===== Main Content Start ===== -->
+        <main>
+          <div
+            class="mx-auto max-w-(--breakpoint-2xl) p-4 pb-20 md:p-6 md:pb-6"
+          >
+            <!-- Breadcrumb Start -->
+            <div x-data="{ pageName: `User Profile`}">
+              <include src="./partials/breadcrumb.html" />
+            </div>
+            <!-- Breadcrumb End -->
+
+            <div x-data="userProfile()">
+              <!-- Messages -->
+              <template x-if="forbidden">
+                <div
+                  class="border-error-200 bg-error-50 text-error-600 mb-4 rounded-lg border px-4 py-3 text-sm"
+                >
+                  Headquarters (Super Admin) only.
+                  <a class="underline" :href="dashboardUrl"
+                    >Go to your dashboard</a
+                  >
+                </div>
+              </template>
+              <template x-if="error">
+                <div
+                  class="border-error-200 bg-error-50 text-error-600 mb-4 rounded-lg border px-4 py-3 text-sm"
+                >
+                  <span x-text="error"></span>
+                  <a class="underline" href="users.html">Back to users</a>
+                </div>
+              </template>
+              <template x-if="flash">
+                <div
+                  class="border-success-200 bg-success-50 text-success-600 mb-4 rounded-lg border px-4 py-3 text-sm"
+                  x-text="flash"
+                ></div>
+              </template>
+              <p
+                x-show="loading"
+                class="py-10 text-center text-sm text-gray-500 dark:text-gray-400"
+              >
+                Loading profile...
+              </p>
+
+              <template x-if="user">
+                <div
+                  class="rounded-2xl border border-gray-200 bg-white p-5 lg:p-6 dark:border-gray-800 dark:bg-white/[0.03]"
+                >
+                  <div
+                    class="mb-5 flex items-center justify-between gap-3 lg:mb-7"
+                  >
+                    <h3
+                      class="text-lg font-semibold text-gray-800 dark:text-white/90"
+                    >
+                      User Profile
+                    </h3>
+                    <a
+                      href="users.html"
+                      class="text-brand-500 hover:text-brand-600 text-sm font-medium"
+                      >&larr; Back to users</a
+                    >
+                  </div>
+
+                  <!-- Header -->
+                  <div
+                    class="mb-6 rounded-2xl border border-gray-200 p-5 lg:p-6 dark:border-gray-800"
+                  >
+                    <div
+                      class="flex flex-col items-start gap-6 sm:flex-row sm:items-center"
+                    >
+                      <div
+                        class="size-20 overflow-hidden rounded-full border border-gray-200 dark:border-gray-800"
+                      >
+                        <img
+                          x-show="photoOk"
+                          :src="photoUrl()"
+                          @error="photoOk = false"
+                          class="size-20 object-cover"
+                          alt="user"
+                        />
+                        <div
+                          x-show="!photoOk"
+                          class="bg-brand-50 text-brand-500 dark:bg-brand-500/15 flex size-20 items-center justify-center text-2xl font-semibold"
+                          x-text="initials(user.full_name)"
+                        ></div>
+                      </div>
+                      <div class="text-left">
+                        <h4
+                          class="mb-2 text-lg font-semibold text-gray-800 dark:text-white/90"
+                          x-text="user.full_name"
+                        ></h4>
+                        <div class="flex items-center gap-1 sm:gap-3">
+                          <p
+                            class="text-sm text-gray-500 dark:text-gray-400"
+                            x-text="user.role_name"
+                          ></p>
+                          <div
+                            class="hidden h-3.5 w-px bg-gray-300 sm:block dark:bg-gray-700"
+                          ></div>
+                          <p
+                            class="text-sm text-gray-500 dark:text-gray-400"
+                            x-text="locationText()"
+                          ></p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Editable sections -->
+                  <template x-for="sec in sections" :key="sec.key">
+                    <div
+                      class="mb-6 rounded-2xl border border-gray-200 p-5 lg:p-6 dark:border-gray-800"
+                    >
+                      <div
+                        class="flex flex-col gap-6 sm:flex-row lg:items-start lg:justify-between"
+                      >
+                        <div class="flex-1">
+                          <h4
+                            class="mb-5 text-lg font-semibold text-gray-800 lg:mb-6 dark:text-white/90"
+                            x-text="sec.title"
+                          ></h4>
+                          <div
+                            class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-7 2xl:gap-x-32"
+                          >
+                            <template x-for="f in sec.fields" :key="f.key">
+                              <div :class="f.full ? 'sm:col-span-2' : ''">
+                                <p
+                                  class="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400"
+                                  x-text="f.label"
+                                ></p>
+                                <p
+                                  class="text-sm font-medium break-words text-gray-800 dark:text-white/90"
+                                  x-text="show(f)"
+                                ></p>
+                              </div>
+                            </template>
+                          </div>
+                        </div>
+                        <div>
+                          <button
+                            type="button"
+                            @click="openEdit(sec)"
+                            class="shadow-theme-xs flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-800 lg:inline-flex lg:w-auto dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200"
+                          >
+                            <svg
+                              class="fill-current"
+                              width="18"
+                              height="18"
+                              viewBox="0 0 18 18"
+                              fill="none"
+                              xmlns="http://www.w3.org/2000/svg"
+                            >
+                              <path
+                                fill-rule="evenodd"
+                                clip-rule="evenodd"
+                                d="M15.0911 2.78206C14.2125 1.90338 12.7878 1.90338 11.9092 2.78206L4.57524 10.116C4.26682 10.4244 4.0547 10.8158 3.96468 11.2426L3.31231 14.3352C3.25997 14.5833 3.33653 14.841 3.51583 15.0203C3.69512 15.1996 3.95286 15.2761 4.20096 15.2238L7.29355 14.5714C7.72031 14.4814 8.11172 14.2693 8.42013 13.9609L15.7541 6.62695C16.6327 5.74827 16.6327 4.32365 15.7541 3.44497L15.0911 2.78206ZM12.9698 3.84272C13.2627 3.54982 13.7376 3.54982 14.0305 3.84272L14.6934 4.50563C14.9863 4.79852 14.9863 5.2734 14.6934 5.56629L14.044 6.21573L12.3204 4.49215L12.9698 3.84272ZM11.2597 5.55281L5.6359 11.1766C5.53309 11.2794 5.46238 11.4099 5.43238 11.5522L5.01758 13.5185L6.98394 13.1037C7.1262 13.0737 7.25666 13.003 7.35947 12.9002L12.9833 7.27639L11.2597 5.55281Z"
+                                fill=""
+                              />
+                            </svg>
+                            Edit
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </template>
+
+                  <!-- Read-only account details -->
+                  <div
+                    class="mb-6 rounded-2xl border border-gray-200 p-5 lg:p-6 dark:border-gray-800"
+                  >
+                    <h4
+                      class="mb-5 text-lg font-semibold text-gray-800 lg:mb-6 dark:text-white/90"
+                    >
+                      Account Details
+                    </h4>
+                    <div
+                      class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-7 2xl:gap-x-32"
+                    >
+                      <template x-for="f in readOnly" :key="f.key">
+                        <div>
+                          <p
+                            class="mb-2 text-xs leading-normal text-gray-500 dark:text-gray-400"
+                            x-text="f.label"
+                          ></p>
+                          <p
+                            class="text-sm font-medium break-words text-gray-800 dark:text-white/90"
+                            x-text="show(f)"
+                          ></p>
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+              </template>
+
+              <!-- Edit modal -->
+              <template x-if="editSec">
+                <!-- FIX: backdrop closes on mousedown (self only) instead of @click.outside,
+                     which was closing the modal in the same click that opened it -->
+                <div
+                  class="fixed inset-0 z-[99999] flex items-start justify-center overflow-y-auto bg-black/50 p-4 sm:items-center"
+                  @keydown.escape.window="closeEdit()"
+                  @mousedown.self="closeEdit()"
+                >
+                  <div
+                    class="w-full max-w-2xl rounded-2xl bg-white p-6 dark:bg-gray-900"
+                  >
+                    <h4
+                      class="mb-5 text-lg font-semibold text-gray-800 dark:text-white/90"
+                      x-text="editSec.title"
+                    ></h4>
+
+                    <p
+                      x-show="formError"
+                      x-text="formError"
+                      class="border-error-200 bg-error-50 text-error-600 mb-4 rounded-lg border px-4 py-3 text-sm"
+                    ></p>
+
+                    <form @submit.prevent="save()">
+                      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <template x-for="f in editSec.fields" :key="f.key">
+                          <div :class="f.full ? 'sm:col-span-2' : ''">
+                            <!-- checkbox -->
+                            <template x-if="f.type === 'checkbox'">
+                              <label
+                                class="flex cursor-pointer items-center gap-3 text-sm font-medium text-gray-700 select-none dark:text-gray-400"
+                              >
+                                <input
+                                  type="checkbox"
+                                  x-model="form[f.key]"
+                                  class="h-4 w-4 rounded border-gray-300"
+                                />
+                                <span x-text="f.label"></span>
+                              </label>
+                            </template>
+                            <!-- select -->
+                            <template x-if="f.type === 'select'">
+                              <div>
+                                <label
+                                  class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                                  x-text="f.label"
+                                ></label>
+                                <select
+                                  x-model="form[f.key]"
+                                  :class="inputClass"
+                                >
+                                  <template
+                                    x-for="o in optionsFor(f)"
+                                    :key="o.value"
+                                  >
+                                    <option
+                                      :value="o.value"
+                                      :selected="String(o.value) === String(form[f.key] ?? '')"
+                                      x-text="o.label"
+                                    ></option>
+                                  </template>
+                                </select>
+                              </div>
+                            </template>
+                            <!-- textarea -->
+                            <template x-if="f.type === 'textarea'">
+                              <div>
+                                <label
+                                  class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                                  x-text="f.label"
+                                ></label>
+                                <textarea
+                                  x-model="form[f.key]"
+                                  rows="3"
+                                  :class="inputClass + ' !h-auto'"
+                                ></textarea>
+                              </div>
+                            </template>
+                            <!-- text / email / date -->
+                            <template
+                              x-if="['text', 'email', 'date'].includes(f.type)"
+                            >
+                              <div>
+                                <label
+                                  class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                                >
+                                  <span x-text="f.label"></span
+                                  ><span
+                                    x-show="f.required"
+                                    class="text-error-500"
+                                    >*</span
+                                  >
+                                </label>
+                                <input
+                                  :type="f.type"
+                                  x-model="form[f.key]"
+                                  :class="inputClass"
+                                />
+                              </div>
+                            </template>
+                          </div>
+                        </template>
+                      </div>
+
+                      <div class="mt-6 flex justify-end gap-3">
+                        <button
+                          type="button"
+                          @click="closeEdit()"
+                          class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          :disabled="saving"
+                          class="bg-brand-500 hover:bg-brand-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+                          x-text="saving ? 'Saving...' : 'Save Changes'"
+                        ></button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </main>
+        <!-- ===== Main Content End ===== -->
+      </div>
+      <!-- ===== Content Area End ===== -->
+    </div>
+    <!-- ===== Page Wrapper End ===== -->
+
+    <script>
+      function userProfile() {
+        // dev server (port other than 80): webpack proxy -> XAMPP
+        // hosted next to the PHP files: relative paths
+        const IS_DEV =
+          window.location.port !== "" && window.location.port !== "80";
+        const API = IS_DEV ? "/cuw-api/users_api.php" : "../users_api.php";
+        const SIGNIN_PAGE = "signin.html";
+        const DASHBOARD_URL = IS_DEV
+          ? "https://cuftw.org/cuwapp/dashboard.php"
+          : "../dashboard.php";
+        // folder where uploaded profile photos live (the users.photo value is appended to this)
+        const PHOTO_BASE = IS_DEV ? "https://cuftw.org/cuwapp/" : "../";
+
+        return {
+          user: null,
+          roles: [],
+          counties: [],
+          loading: true,
+          error: "",
+          forbidden: false,
+          flash: "",
+          photoOk: false,
+          dashboardUrl: DASHBOARD_URL,
+
+          editSec: null,
+          form: {},
+          formError: "",
+          saving: false,
+
+          inputClass:
+            "dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30",
+
+          sections: [
+            {
+              key: "personal",
+              title: "Personal Information",
+              fields: [
+                {
+                  key: "first_name",
+                  label: "First Name",
+                  type: "text",
+                  required: true,
+                },
+                {
+                  key: "last_name",
+                  label: "Last Name",
+                  type: "text",
+                  required: true,
+                },
+                {
+                  key: "username",
+                  label: "Username",
+                  type: "text",
+                  required: true,
+                },
+                {
+                  key: "email",
+                  label: "Email address",
+                  type: "email",
+                  required: true,
+                },
+                {
+                  key: "gender",
+                  label: "Gender",
+                  type: "select",
+                  options: "gender",
+                },
+                { key: "date_of_birth", label: "Date of Birth", type: "date" },
+                { key: "mobile_number", label: "Mobile Number", type: "text" },
+                {
+                  key: "secondary_mobile",
+                  label: "Secondary Mobile",
+                  type: "text",
+                },
+                {
+                  key: "mobile_is_whatsapp",
+                  label: "Mobile is on WhatsApp",
+                  type: "checkbox",
+                },
+              ],
+            },
+            {
+              key: "communication",
+              title: "Communication Preferences",
+              fields: [
+                { key: "comm_phone", label: "Phone calls", type: "checkbox" },
+                { key: "comm_text", label: "Text messages", type: "checkbox" },
+                { key: "comm_email", label: "Email", type: "checkbox" },
+                { key: "comm_whatsapp", label: "WhatsApp", type: "checkbox" },
+              ],
+            },
+            {
+              key: "address",
+              title: "Address",
+              fields: [
+                { key: "country", label: "Country", type: "text" },
+                { key: "state", label: "State", type: "text" },
+                { key: "county", label: "County (as entered)", type: "text" },
+                { key: "zip_code", label: "Zip Code", type: "text" },
+                {
+                  key: "address",
+                  label: "Address",
+                  type: "textarea",
+                  full: true,
+                },
+              ],
+            },
+            {
+              key: "account",
+              title: "Account & Church",
+              fields: [
+                {
+                  key: "role_id",
+                  view: "role_name",
+                  label: "Role",
+                  type: "select",
+                  options: "roles",
+                },
+                {
+                  key: "county_id",
+                  view: "county_name",
+                  label: "Assigned County",
+                  type: "select",
+                  options: "counties",
+                },
+                {
+                  key: "church_affiliation",
+                  label: "Church Affiliation",
+                  type: "text",
+                },
+              ],
+            },
+          ],
+
+          readOnly: [
+            { key: "user_id", label: "User ID" },
+            { key: "auth_provider", label: "Sign-up Method", type: "cap" },
+            {
+              key: "terms_accepted",
+              label: "Terms Accepted",
+              type: "checkbox",
+            },
+            { key: "created_at", label: "Joined", type: "datetime" },
+            { key: "created_by_name", label: "Created By" },
+            { key: "created_by_role", label: "Created By Role" },
+            { key: "created_by_county", label: "Created By County" },
+          ],
+
+          init() {
+            this.load();
+          },
+
+          async api(action, opts = {}) {
+            const method = opts.method || "GET";
+            const qs = new URLSearchParams({ action, ...(opts.query || {}) });
+            const headers =
+              method === "POST"
+                ? {
+                    "Content-Type": "application/json",
+                    "X-Requested-With": "XMLHttpRequest",
+                  }
+                : {};
+            const response = await fetch(API + "?" + qs, {
+              method,
+              credentials: "include",
+              headers,
+              body: opts.body ? JSON.stringify(opts.body) : undefined,
+            });
+            const result = await response.json().catch(() => null);
+            return { status: response.status, result };
+          },
+
+          async load() {
+            const id = new URLSearchParams(window.location.search).get("id");
+            if (!id) {
+              this.error = "No user selected.";
+              this.loading = false;
+              return;
+            }
+            try {
+              const { status, result } = await this.api("get", {
+                query: { id },
+              });
+
+              if (status === 401) {
+                window.location.href = SIGNIN_PAGE;
+                return;
+              }
+              if (status === 403) {
+                this.forbidden = true;
+                return;
+              }
+              if (!result || !result.success) {
+                this.error =
+                  (result && result.message) || "Could not load this user.";
+                return;
+              }
+              this.user = result.data.user;
+              this.roles = result.data.roles;
+              this.counties = result.data.counties;
+              this.photoOk = !!this.user.photo;
+            } catch (e) {
+              console.error("PROFILE LOAD ERROR:", e);
+              this.error =
+                "Unable to connect to server. Check browser console (F12).";
+            } finally {
+              this.loading = false;
+            }
+          },
+
+          // ---- display helpers
+          initials(name) {
+            const parts = String(name || "?")
+              .trim()
+              .split(/\s+/);
+            const first = parts[0][0] || "";
+            const last = parts.length > 1 ? parts[parts.length - 1][0] : "";
+            return (first + last).toUpperCase();
+          },
+          // photoUrl() {
+          //   return this.user && this.user.photo
+          //     ? PHOTO_BASE + String(this.user.photo).replace(/^\/+/, "")
+          //     : null;
+          // },
+          photoUrl() {
+            if (!this.user || !this.user.photo) return null;
+            const p = String(this.user.photo).trim().replace(/^\/+/, "");
+            if (/^(https?:)?\/\//i.test(p)) return p;
+            // a bare file name (e.g. "admin.png") lives in the uploads folder
+            if (!p.includes("/")) return PHOTO_BASE + "uploads/" + p;
+            return PHOTO_BASE + p;
+          },
+          locationText() {
+            const u = this.user;
+            const fromCounty = [u.county_name, u.county_state]
+              .filter(Boolean)
+              .join(", ");
+            if (fromCounty) return fromCounty;
+            return [u.state, u.country].filter(Boolean).join(", ") || "-";
+          },
+          show(f) {
+            const u = this.user;
+            const v = f.view ? u[f.view] : u[f.key];
+            if (f.type === "checkbox") return Number(v) ? "Yes" : "No";
+            if (v === null || v === undefined || v === "") return "-";
+            if (f.key === "gender" || f.type === "cap") {
+              return String(v).charAt(0).toUpperCase() + String(v).slice(1);
+            }
+            if (f.type === "date") {
+              return new Date(v + "T00:00:00").toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+              });
+            }
+            if (f.type === "datetime") {
+              return new Date(String(v).replace(" ", "T")).toLocaleString(
+                "en-US",
+                {
+                  year: "numeric",
+                  month: "short",
+                  day: "numeric",
+                  hour: "numeric",
+                  minute: "2-digit",
+                },
+              );
+            }
+            return v;
+          },
+
+          // ---- editing
+          optionsFor(f) {
+            if (f.options === "gender") {
+              return [
+                { value: "", label: "Not set" },
+                { value: "male", label: "Male" },
+                { value: "female", label: "Female" },
+              ];
+            }
+            if (f.options === "roles") {
+              return this.roles.map((r) => ({
+                value: String(r.id),
+                label: r.role_name,
+              }));
+            }
+            if (f.options === "counties") {
+              return [
+                { value: "", label: "No county" },
+                ...this.counties.map((c) => ({
+                  value: String(c.id),
+                  label: c.county_name + ", " + c.state,
+                })),
+              ];
+            }
+            return [];
+          },
+
+          openEdit(sec) {
+            const form = {};
+            sec.fields.forEach((f) => {
+              const v = this.user[f.key];
+              if (f.type === "checkbox") form[f.key] = !!Number(v);
+              else if (f.type === "select")
+                form[f.key] = v === null || v === undefined ? "" : String(v);
+              else form[f.key] = v === null || v === undefined ? "" : v;
+            });
+            this.form = form;
+            this.formError = "";
+            this.editSec = sec;
+          },
+
+          closeEdit() {
+            if (this.saving) return;
+            this.editSec = null;
+          },
+
+          async save() {
+            const payload = { id: this.user.id };
+            this.editSec.fields.forEach((f) => {
+              let v = this.form[f.key];
+              if (f.type === "checkbox") v = v ? 1 : 0;
+              else if (typeof v === "string") v = v.trim();
+              payload[f.key] = v;
+            });
+
+            this.saving = true;
+            this.formError = "";
+            try {
+              const { status, result } = await this.api("update", {
+                method: "POST",
+                body: payload,
+              });
+              if (status === 401) {
+                window.location.href = SIGNIN_PAGE;
+                return;
+              }
+              if (!result || !result.success) {
+                this.formError =
+                  (result && result.message) || "Could not save changes.";
+                return;
+              }
+              this.user = result.data.user;
+              this.photoOk = !!this.user.photo;
+              this.editSec = null;
+              this.flash = "Profile updated.";
+              setTimeout(() => (this.flash = ""), 4000);
+            } catch (e) {
+              console.error("PROFILE SAVE ERROR:", e);
+              this.formError =
+                "Unable to connect to server. Check browser console (F12).";
+            } finally {
+              this.saving = false;
+            }
+          },
+        };
+      }
+    </script>
+  </body>
+</html>

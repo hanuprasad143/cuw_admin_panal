@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0"
+    />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>Counties | CUW</title>
+  </head>
+  <body
+    x-data="{ page: 'counties', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false }"
+    x-init="
+         darkMode = JSON.parse(localStorage.getItem('darkMode')) ?? false;
+         $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)))"
+    :class="{'dark bg-gray-900': darkMode === true}"
+  >
+    <!-- ===== Preloader Start ===== -->
+    <include src="./partials/preloader.html"></include>
+    <!-- ===== Preloader End ===== -->
+
+    <!-- ===== Page Wrapper Start ===== -->
+    <div class="flex h-screen overflow-hidden">
+      <!-- ===== Sidebar Start ===== -->
+      <include src="./partials/sidebar.html"></include>
+      <!-- ===== Sidebar End ===== -->
+
+      <!-- ===== Content Area Start ===== -->
+      <div
+        class="relative flex flex-1 flex-col overflow-x-hidden overflow-y-auto"
+      >
+        <!-- Small Device Overlay Start -->
+        <include src="./partials/overlay.html" />
+        <!-- Small Device Overlay End -->
+
+        <!-- ===== Main Content Start ===== -->
+        <main>
+          <!-- ===== Header Start ===== -->
+          <include src="./partials/header.html" />
+          <!-- ===== Header End ===== -->
+
+          <div
+            class="mx-auto max-w-(--breakpoint-2xl) p-4 pb-20 md:p-6 md:pb-6"
+          >
+            <div class="mb-6">
+              <h2 class="text-xl font-semibold text-gray-800 dark:text-white/90">
+                Counties
+              </h2>
+            </div>
+
+            <div class="space-y-6" x-data="countiesPage()">
+              <!-- Messages -->
+              <template x-if="forbidden">
+                <div
+                  class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+                >
+                  Headquarters (Super Admin) only.
+                  <a class="underline" :href="dashboardUrl">Go to your dashboard</a>
+                </div>
+              </template>
+              <template x-if="error">
+                <div
+                  class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+                  x-text="error"
+                ></div>
+              </template>
+              <template x-if="flash">
+                <div
+                  class="border-success-200 bg-success-50 text-success-600 rounded-lg border px-4 py-3 text-sm"
+                  x-text="flash"
+                ></div>
+              </template>
+
+              <!-- ================= Add county form ================= -->
+              <form
+                @submit.prevent="addCounty()"
+                novalidate
+                class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+              >
+                <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+                  <h2 class="text-lg font-medium text-gray-800 dark:text-white">
+                    Add County
+                  </h2>
+                </div>
+                <div class="p-4 sm:p-6">
+                  <template x-if="formError">
+                    <div
+                      class="border-error-200 bg-error-50 text-error-600 mb-5 rounded-lg border px-4 py-3 text-sm"
+                      x-text="formError"
+                    ></div>
+                  </template>
+
+                  <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+                    <template x-for="f in formFields" :key="f.key">
+                      <div>
+                        <label
+                          :for="f.key"
+                          class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                          x-text="f.label"
+                        ></label>
+                        <input
+                          type="text"
+                          :id="f.key"
+                          x-model="form[f.key]"
+                          :placeholder="f.placeholder"
+                          :class="[inputBase, errors[f.key] ? 'border-error-500' : 'border-gray-300 dark:border-gray-700']"
+                        />
+                        <p
+                          x-show="errors[f.key]"
+                          x-text="errors[f.key]"
+                          class="text-error-500 mt-1 text-xs"
+                        ></p>
+                      </div>
+                    </template>
+                  </div>
+                </div>
+
+                <div
+                  class="flex flex-col gap-3 border-t border-gray-200 px-6 py-4 sm:flex-row sm:justify-end dark:border-gray-800"
+                >
+                  <button
+                    type="button"
+                    @click="resetForm()"
+                    class="shadow-theme-xs inline-flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-3 text-sm font-medium text-gray-700 ring-1 ring-gray-300 transition hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
+                  >
+                    Reset
+                  </button>
+                  <button
+                    type="submit"
+                    :disabled="busy || loading"
+                    class="bg-brand-500 shadow-theme-xs hover:bg-brand-600 inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-medium text-white transition disabled:opacity-60"
+                    x-text="busy ? 'Adding...' : 'Add County'"
+                  ></button>
+                </div>
+              </form>
+
+              <!-- ================= Counties table ================= -->
+              <div
+                class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+              >
+                <div
+                  class="flex flex-col justify-between gap-5 border-b border-gray-200 px-5 py-4 sm:flex-row sm:items-center dark:border-gray-800"
+                >
+                  <div>
+                    <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">
+                      Counties List
+                    </h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">
+                      Click a county to see its members.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+                  <div class="relative">
+                    <span
+                      class="absolute top-1/2 left-4 -translate-y-1/2 text-gray-500 dark:text-gray-400"
+                    >
+                      <svg
+                        class="fill-current"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          fill-rule="evenodd"
+                          clip-rule="evenodd"
+                          d="M3.04199 9.37363C3.04199 5.87693 5.87735 3.04199 9.37533 3.04199C12.8733 3.04199 15.7087 5.87693 15.7087 9.37363C15.7087 12.8703 12.8733 15.7053 9.37533 15.7053C5.87735 15.7053 3.04199 12.8703 3.04199 9.37363ZM9.37533 1.54199C5.04926 1.54199 1.54199 5.04817 1.54199 9.37363C1.54199 13.6991 5.04926 17.2053 9.37533 17.2053C11.2676 17.2053 13.0032 16.5344 14.3572 15.4176L17.1773 18.238C17.4702 18.5309 17.945 18.5309 18.2379 18.238C18.5308 17.9451 18.5309 17.4703 18.238 17.1773L15.4182 14.3573C16.5367 13.0033 17.2087 11.2669 17.2087 9.37363C17.2087 5.04817 13.7014 1.54199 9.37533 1.54199Z"
+                          fill=""
+                        />
+                      </svg>
+                    </span>
+                    <input
+                      type="text"
+                      x-model="search"
+                      @input="page = 1"
+                      placeholder="Search county, state, country..."
+                      class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent py-2.5 pr-4 pl-11 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden sm:w-[300px] sm:min-w-[300px] dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                    />
+                  </div>
+                </div>
+
+                <div class="custom-scrollbar overflow-x-auto">
+                  <table class="w-full table-auto">
+                    <thead>
+                      <tr class="border-b border-gray-200 dark:divide-gray-800 dark:border-gray-800">
+                        <template x-for="col in columns" :key="col.key">
+                          <th
+                            class="cursor-pointer px-5 py-4 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
+                            @click="sortBy(col.key)"
+                          >
+                            <div class="flex items-center gap-3">
+                              <p
+                                class="text-theme-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400"
+                                x-text="col.label"
+                              ></p>
+                              <span class="flex flex-col gap-0.5">
+                                <svg
+                                  :class="sort.key === col.key && sort.asc ? 'text-gray-500 dark:text-gray-400' : 'text-gray-300 dark:text-gray-400/50'"
+                                  width="8"
+                                  height="5"
+                                  viewBox="0 0 8 5"
+                                  fill="none"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                >
+                                  <path
+                                    d="M4.40962 0.585167C4.21057 0.300808 3.78943 0.300807 3.59038 0.585166L1.05071 4.21327C0.81874 4.54466 1.05582 5 1.46033 5H6.53967C6.94418 5 7.18126 4.54466 6.94929 4.21327L4.40962 0.585167Z"
+                                    fill="currentColor"
+                                  />
+                                </svg>
+                                <svg
+                                  :class="sort.key === col.key && !sort.asc ? 'text-gray-500 dark:text-gray-400' : 'text-gray-300 dark:text-gray-400/50'"
+                                  width="8"
+                                  height="5"
+                                  viewBox="0 0 8 5"
+                                  fill="none"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                >
+                                  <path
+                                    d="M4.40962 4.41483C4.21057 4.69919 3.78943 4.69919 3.59038 4.41483L1.05071 0.786732C0.81874 0.455343 1.05582 0 1.46033 0H6.53967C6.94418 0 7.18126 0.455342 6.94929 0.786731L4.40962 4.41483Z"
+                                    fill="currentColor"
+                                  />
+                                </svg>
+                              </span>
+                            </div>
+                          </th>
+                        </template>
+                        <th class="px-5 py-4 text-left text-xs font-medium text-gray-500 dark:text-gray-400">
+                          <span class="sr-only">Action</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-x divide-y divide-gray-200 dark:divide-gray-800">
+                      <tr x-show="loading">
+                        <td colspan="6" class="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                          Loading counties...
+                        </td>
+                      </tr>
+                      <tr x-show="!loading && !error && !forbidden && filteredCounties().length === 0">
+                        <td colspan="6" class="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                          No counties found.
+                        </td>
+                      </tr>
+
+                      <template x-for="c in paginatedCounties()" :key="c.id">
+                        <tr
+                          @click="viewMembers(c)"
+                          :class="current && current.id === c.id ? 'bg-gray-50 dark:bg-gray-900' : ''"
+                          class="cursor-pointer transition hover:bg-gray-50 dark:hover:bg-gray-900"
+                        >
+                          <td class="px-5 py-4 whitespace-nowrap">
+                            <p class="text-sm text-gray-500 dark:text-gray-400" x-text="c.id"></p>
+                          </td>
+                          <td class="px-5 py-4 whitespace-nowrap">
+                            <span class="text-sm font-medium text-gray-700 dark:text-gray-400" x-text="c.county_name"></span>
+                          </td>
+                          <td class="px-5 py-4 whitespace-nowrap">
+                            <p class="text-sm text-gray-700 dark:text-gray-400" x-text="c.state"></p>
+                          </td>
+                          <td class="px-5 py-4 whitespace-nowrap">
+                            <p class="text-sm text-gray-700 dark:text-gray-400" x-text="c.country"></p>
+                          </td>
+                          <td class="px-5 py-4 whitespace-nowrap">
+                            <span
+                              class="bg-brand-50 text-brand-500 dark:bg-brand-500/15 text-theme-xs rounded-full px-2 py-0.5 font-medium"
+                              x-text="c.members"
+                            ></span>
+                          </td>
+                          <td class="px-5 py-4 whitespace-nowrap">
+                            <button
+                              type="button"
+                              @click.stop="viewMembers(c)"
+                              class="text-brand-500 hover:text-brand-600 text-sm font-medium"
+                            >
+                              View members
+                            </button>
+                          </td>
+                        </tr>
+                      </template>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div
+                  class="flex flex-col items-center justify-between border-t border-gray-200 px-5 py-4 sm:flex-row dark:border-gray-800"
+                >
+                  <div class="pb-3 sm:pb-0">
+                    <span class="block text-sm font-medium text-gray-500 dark:text-gray-400">
+                      Showing
+                      <span class="text-gray-800 dark:text-white/90" x-text="startItem()"></span>
+                      to
+                      <span class="text-gray-800 dark:text-white/90" x-text="endItem()"></span>
+                      of
+                      <span class="text-gray-800 dark:text-white/90" x-text="filteredCounties().length"></span>
+                    </span>
+                  </div>
+                  <div
+                    class="flex w-full items-center justify-between gap-2 rounded-lg bg-gray-50 p-4 sm:w-auto sm:justify-normal sm:rounded-none sm:bg-transparent sm:p-0 dark:bg-gray-900 dark:sm:bg-transparent"
+                  >
+                    <button
+                      type="button"
+                      @click="prevPage"
+                      :disabled="page === 1"
+                      class="shadow-theme-xs flex items-center gap-2 rounded-lg border border-gray-300 bg-white p-2 text-gray-700 hover:bg-gray-50 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-50 sm:p-2.5 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200"
+                    >
+                      <svg class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path
+                          fill-rule="evenodd"
+                          clip-rule="evenodd"
+                          d="M2.58203 9.99868C2.58174 10.1909 2.6549 10.3833 2.80152 10.53L7.79818 15.5301C8.09097 15.8231 8.56584 15.8233 8.85883 15.5305C9.15183 15.2377 9.152 14.7629 8.85921 14.4699L5.13911 10.7472L16.6665 10.7472C17.0807 10.7472 17.4165 10.4114 17.4165 9.99715C17.4165 9.58294 17.0807 9.24715 16.6665 9.24715L5.14456 9.24715L8.85919 5.53016C9.15199 5.23717 9.15184 4.7623 8.85885 4.4695C8.56587 4.1767 8.09099 4.17685 7.79819 4.46984L2.84069 9.43049C2.68224 9.568 2.58203 9.77087 2.58203 9.99715C2.58203 9.99766 2.58203 9.99817 2.58203 9.99868Z"
+                        />
+                      </svg>
+                    </button>
+
+                    <span class="block text-sm font-medium text-gray-700 sm:hidden dark:text-gray-400">
+                      Page <span x-text="page"></span> of <span x-text="totalPages()"></span>
+                    </span>
+
+                    <ul class="hidden items-center gap-0.5 sm:flex">
+                      <template x-for="n in totalPages()" :key="n">
+                        <li>
+                          <a
+                            href="#"
+                            @click.prevent="goToPage(n)"
+                            :class="page === n ? 'bg-brand-500 text-white' : 'hover:bg-brand-500 text-gray-700 dark:text-gray-400 hover:text-white dark:hover:text-white'"
+                            class="flex h-10 w-10 items-center justify-center rounded-lg text-sm font-medium"
+                          >
+                            <span x-text="n"></span>
+                          </a>
+                        </li>
+                      </template>
+                    </ul>
+
+                    <button
+                      type="button"
+                      @click="nextPage"
+                      :disabled="page === totalPages()"
+                      class="shadow-theme-xs flex items-center gap-2 rounded-lg border border-gray-300 bg-white p-2 text-gray-700 hover:bg-gray-50 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-50 sm:p-2.5 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200"
+                    >
+                      <svg class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path
+                          fill-rule="evenodd"
+                          clip-rule="evenodd"
+                          d="M17.4165 9.9986C17.4168 10.1909 17.3437 10.3832 17.197 10.53L12.2004 15.5301C11.9076 15.8231 11.4327 15.8233 11.1397 15.5305C10.8467 15.2377 10.8465 14.7629 11.1393 14.4699L14.8594 10.7472L3.33203 10.7472C2.91782 10.7472 2.58203 10.4114 2.58203 9.99715C2.58203 9.58294 2.91782 9.24715 3.33203 9.24715L14.854 9.24715L11.1393 5.53016C10.8465 5.23717 10.8467 4.7623 11.1397 4.4695C11.4327 4.1767 11.9075 4.17685 12.2003 4.46984L17.1578 9.43049C17.3163 9.568 17.4165 9.77087 17.4165 9.99715C17.4165 9.99763 17.4165 9.99812 17.4165 9.9986Z"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ================= Members of the selected county ================= -->
+              <template x-if="current">
+                <div
+                  id="countyMembers"
+                  class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+                >
+                  <div
+                    class="flex flex-col justify-between gap-5 border-b border-gray-200 px-5 py-4 sm:flex-row sm:items-center dark:border-gray-800"
+                  >
+                    <div>
+                      <h3 class="text-lg font-semibold text-gray-800 dark:text-white/90">
+                        Members of
+                        <span x-text="current.county_name + ', ' + current.state"></span>
+                      </h3>
+                      <p class="text-sm text-gray-500 dark:text-gray-400">
+                        <span x-text="current.country"></span>
+                        &middot;
+                        <span x-text="members.length"></span> member(s)
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      @click="closeMembers()"
+                      class="shadow-theme-xs inline-flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-3 text-sm font-medium text-gray-700 ring-1 ring-gray-300 transition hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
+                    >
+                      Close
+                    </button>
+                  </div>
+
+                  <template x-if="mError">
+                    <div
+                      class="border-error-200 bg-error-50 text-error-600 m-5 rounded-lg border px-4 py-3 text-sm"
+                      x-text="mError"
+                    ></div>
+                  </template>
+
+                  <div class="border-b border-gray-200 px-5 py-4 dark:border-gray-800">
+                    <input
+                      type="text"
+                      x-model="mSearch"
+                      @input="mPage = 1"
+                      placeholder="Search name, email, phone, ID..."
+                      class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden sm:w-[300px] sm:min-w-[300px] dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                    />
+                  </div>
+
+                  <div class="custom-scrollbar overflow-x-auto">
+                    <table class="w-full table-auto">
+                      <thead>
+                        <tr class="border-b border-gray-200 dark:divide-gray-800 dark:border-gray-800">
+                          <template x-for="h in memberColumns" :key="h">
+                            <th
+                              class="px-5 py-4 text-left text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400"
+                              x-text="h"
+                            ></th>
+                          </template>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-x divide-y divide-gray-200 dark:divide-gray-800">
+                        <tr x-show="mLoading">
+                          <td colspan="6" class="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                            Loading members...
+                          </td>
+                        </tr>
+                        <tr x-show="!mLoading && !mError && filteredMembers().length === 0">
+                          <td colspan="6" class="px-5 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                            No members in this county.
+                          </td>
+                        </tr>
+
+                        <template x-for="u in paginatedMembers()" :key="u.user_id">
+                          <tr class="transition hover:bg-gray-50 dark:hover:bg-gray-900">
+                            <td class="px-5 py-4 whitespace-nowrap">
+                              <p class="text-sm text-gray-500 dark:text-gray-400" x-text="u.user_id"></p>
+                            </td>
+                            <td class="px-5 py-4 whitespace-nowrap">
+                              <div class="flex items-center gap-3">
+                                <div
+                                  class="bg-brand-50 text-brand-500 dark:bg-brand-500/15 flex h-10 w-10 items-center justify-center rounded-full text-sm font-semibold"
+                                  x-text="initials(u.full_name)"
+                                ></div>
+                                <span class="text-sm font-medium text-gray-700 dark:text-gray-400" x-text="u.full_name"></span>
+                              </div>
+                            </td>
+                            <td class="px-5 py-4 whitespace-nowrap">
+                              <span
+                                class="bg-brand-50 text-brand-500 dark:bg-brand-500/15 text-theme-xs rounded-full px-2 py-0.5 font-medium"
+                                x-text="u.role_name"
+                              ></span>
+                            </td>
+                            <td class="px-5 py-4 whitespace-nowrap">
+                              <p class="text-sm text-gray-700 dark:text-gray-400" x-text="u.email || '-'"></p>
+                            </td>
+                            <td class="px-5 py-4 whitespace-nowrap">
+                              <p class="text-sm text-gray-700 dark:text-gray-400" x-text="u.mobile_number || '-'"></p>
+                            </td>
+                            <td class="px-5 py-4 whitespace-nowrap">
+                              <a
+                                :href="'user-profile.html?id=' + encodeURIComponent(u.id)"
+                                class="text-brand-500 hover:text-brand-600 text-sm font-medium"
+                                >View profile</a
+                              >
+                            </td>
+                          </tr>
+                        </template>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div
+                    class="flex flex-col items-center justify-between border-t border-gray-200 px-5 py-4 sm:flex-row dark:border-gray-800"
+                  >
+                    <div class="pb-3 sm:pb-0">
+                      <span class="block text-sm font-medium text-gray-500 dark:text-gray-400">
+                        Showing
+                        <span class="text-gray-800 dark:text-white/90" x-text="mStart()"></span>
+                        to
+                        <span class="text-gray-800 dark:text-white/90" x-text="mEnd()"></span>
+                        of
+                        <span class="text-gray-800 dark:text-white/90" x-text="filteredMembers().length"></span>
+                      </span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <button
+                        type="button"
+                        @click="if (mPage > 1) mPage--"
+                        :disabled="mPage === 1"
+                        class="shadow-theme-xs flex items-center gap-2 rounded-lg border border-gray-300 bg-white p-2 text-gray-700 hover:bg-gray-50 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-50 sm:p-2.5 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200"
+                      >
+                        <svg class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <path
+                            fill-rule="evenodd"
+                            clip-rule="evenodd"
+                            d="M2.58203 9.99868C2.58174 10.1909 2.6549 10.3833 2.80152 10.53L7.79818 15.5301C8.09097 15.8231 8.56584 15.8233 8.85883 15.5305C9.15183 15.2377 9.152 14.7629 8.85921 14.4699L5.13911 10.7472L16.6665 10.7472C17.0807 10.7472 17.4165 10.4114 17.4165 9.99715C17.4165 9.58294 17.0807 9.24715 16.6665 9.24715L5.14456 9.24715L8.85919 5.53016C9.15199 5.23717 9.15184 4.7623 8.85885 4.4695C8.56587 4.1767 8.09099 4.17685 7.79819 4.46984L2.84069 9.43049C2.68224 9.568 2.58203 9.77087 2.58203 9.99715C2.58203 9.99766 2.58203 9.99817 2.58203 9.99868Z"
+                          />
+                        </svg>
+                      </button>
+                      <span class="text-sm font-medium text-gray-700 dark:text-gray-400">
+                        Page <span x-text="mPage"></span> of <span x-text="mTotalPages()"></span>
+                      </span>
+                      <button
+                        type="button"
+                        @click="if (mPage < mTotalPages()) mPage++"
+                        :disabled="mPage === mTotalPages()"
+                        class="shadow-theme-xs flex items-center gap-2 rounded-lg border border-gray-300 bg-white p-2 text-gray-700 hover:bg-gray-50 hover:text-gray-800 disabled:cursor-not-allowed disabled:opacity-50 sm:p-2.5 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03] dark:hover:text-gray-200"
+                      >
+                        <svg class="fill-current" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <path
+                            fill-rule="evenodd"
+                            clip-rule="evenodd"
+                            d="M17.4165 9.9986C17.4168 10.1909 17.3437 10.3832 17.197 10.53L12.2004 15.5301C11.9076 15.8231 11.4327 15.8233 11.1397 15.5305C10.8467 15.2377 10.8465 14.7629 11.1393 14.4699L14.8594 10.7472L3.33203 10.7472C2.91782 10.7472 2.58203 10.4114 2.58203 9.99715C2.58203 9.58294 2.91782 9.24715 3.33203 9.24715L14.854 9.24715L11.1393 5.53016C10.8465 5.23717 10.8467 4.7623 11.1397 4.4695C11.4327 4.1767 11.9075 4.17685 12.2003 4.46984L17.1578 9.43049C17.3163 9.568 17.4165 9.77087 17.4165 9.99715C17.4165 9.99763 17.4165 9.99812 17.4165 9.9986Z"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </main>
+        <!-- ===== Main Content End ===== -->
+      </div>
+      <!-- ===== Content Area End ===== -->
+    </div>
+    <!-- ===== Page Wrapper End ===== -->
+  </body>
+</html>

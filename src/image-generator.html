@@ -1,0 +1,3086 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0"
+    />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>
+      AI Image Generator | TailAdmin - Tailwind CSS Admin Dashboard Template
+    </title>
+  </head>
+  <body
+    x-data="{ page: 'imageGenerator', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false, isMobile: false, isSidebarOpen: false  }"
+    x-init="
+         darkMode = JSON.parse(localStorage.getItem('darkMode')) ?? false;
+         $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)))"
+    :class="{'dark bg-gray-900': darkMode === true}"
+  >
+    <!-- ===== Preloader Start ===== -->
+    <include src="./partials/preloader.html"></include>
+    <!-- ===== Preloader End ===== -->
+
+    <!-- ===== Page Wrapper Start ===== -->
+    <div class="flex h-screen overflow-hidden">
+      <!-- ===== Sidebar Start ===== -->
+      <include src="./partials/sidebar.html"></include>
+      <!-- ===== Sidebar End ===== -->
+
+      <!-- ===== Content Area Start ===== -->
+      <div class="relative flex flex-1 flex-col overflow-x-hidden">
+        <!-- Small Device Overlay Start -->
+        <include src="./partials/overlay.html" />
+        <!-- Small Device Overlay End -->
+
+        <!-- ===== Header Start ===== -->
+        <include src="./partials/header.html" />
+        <!-- ===== Header End ===== -->
+
+        <!-- ===== Main Content Start ===== -->
+        <main>
+          <!-- Content Start -->
+          <div class="relative h-[calc(100vh-77px)] px-4 xl:flex xl:px-0">
+            <!-- Mobile Chat Header  -->
+            <div
+              class="my-6 flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-3 xl:hidden dark:border-gray-800 dark:bg-gray-900"
+            >
+              <h4
+                class="pl-2 text-lg font-medium text-gray-800 dark:text-white/90"
+              >
+                Chats History
+              </h4>
+              <button
+                @click="isSidebarOpen = true"
+                class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-gray-300 text-gray-700 dark:border-gray-700 dark:text-gray-400"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                >
+                  <path
+                    d="M4 6L20 6M4 18L20 18M4 12L20 12"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <div class="flex-1 xl:pb-10">
+              <div>
+                <!-- Top  -->
+                <div class="mb-4 flex items-center justify-between xl:p-4">
+                  <div class="relative" x-data="{openDropDown: false}">
+                    <button
+                      @click="openDropDown = !openDropDown"
+                      class="flex items-center gap-3 rounded-lg bg-transparent px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
+                    >
+                      Minimalist building facade
+                      <svg
+                        :class="openDropDown ? 'rotate-180 ' : ''"
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                      >
+                        <path
+                          d="M3.83337 6.4165L8.00004 10.5832L12.1667 6.4165"
+                          stroke="currentColor"
+                          stroke-width="1.3"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                    </button>
+                    <ul
+                      x-show="openDropDown"
+                      @click.outside="openDropDown = false"
+                      class="absolute top-full left-0 z-30 mt-1 w-45 space-y-0.5 rounded-xl bg-white p-1.5 shadow-md dark:bg-gray-800"
+                    >
+                      <li>
+                        <button
+                          x-data="{ selected: 'Remove Starred' }"
+                          @click="selected = selected === 'Remove Starred' ? 'Add Starred' : 'Remove Starred'"
+                          class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                        >
+                          <svg
+                            x-show="selected === 'Remove Starred'"
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="17"
+                            height="16"
+                            viewBox="0 0 17 16"
+                            fill="none"
+                          >
+                            <path
+                              d="M8.37827 0.75L10.7355 5.52634L16.0065 6.29226L12.1924 10.0101L13.0928 15.2598L8.37827 12.7812L3.66374 15.2598L4.56413 10.0101L0.75 6.29226L6.021 5.52634L8.37827 0.75Z"
+                              fill="currentColor"
+                              stroke="currentColor"
+                              stroke-width="1.5"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            />
+                          </svg>
+                          <svg
+                            x-show="selected === 'Add Starred'"
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="20"
+                            height="20"
+                            viewBox="0 0 20 20"
+                            fill="none"
+                          >
+                            <path
+                              d="M10.0013 2.3374L12.3586 7.11374L17.6296 7.87966L13.8154 11.5975L14.7158 16.8472L10.0013 14.3687L5.28679 16.8472L6.18718 11.5975L2.37305 7.87966L7.64405 7.11374L10.0013 2.3374Z"
+                              stroke="currentColor"
+                              stroke-width="1.5"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            />
+                          </svg>
+                          <span x-text="selected"></span>
+                        </button>
+                      </li>
+                      <li>
+                        <button
+                          class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="20"
+                            height="20"
+                            viewBox="0 0 20 20"
+                            fill="none"
+                          >
+                            <path
+                              d="M12.3861 5.08135L14.9182 7.61345M15.6437 3.59219L16.408 4.35652C16.8962 4.84468 16.8962 5.63613 16.408 6.12429L7.83547 14.6968C7.69039 14.8419 7.51182 14.9491 7.31554 15.0088L3.97461 16.0256L4.99141 12.6847C5.05115 12.4884 5.15829 12.3098 5.30337 12.1647L13.8759 3.59219C14.3641 3.10404 15.1555 3.10404 15.6437 3.59219Z"
+                              stroke="currentColor"
+                              stroke-width="1.5"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            />
+                          </svg>
+                          Rename
+                        </button>
+                      </li>
+                      <hr class="my-1 border-gray-200 dark:border-white/10" />
+                      <li>
+                        <button
+                          class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="20"
+                            height="20"
+                            viewBox="0 0 20 20"
+                            fill="none"
+                          >
+                            <path
+                              d="M4.37504 4.7915V16.4582C4.37504 17.1485 4.93468 17.7082 5.62504 17.7082H14.375C15.0654 17.7082 15.625 17.1485 15.625 16.4582V4.7915M3.33337 4.7915H16.6659M4.37504 13.2461V8.24609M15.625 13.2461V8.24609M8.33337 13.7498V8.74984M11.6667 13.7498V8.74984M12.708 4.7915V3.5415C12.708 2.85115 12.1483 2.2915 11.458 2.2915H8.5413C7.85094 2.2915 7.2913 2.85115 7.2913 3.5415V4.7915H12.708Z"
+                              stroke="currentColor"
+                              stroke-width="1.5"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            />
+                          </svg>
+                          Delete
+                        </button>
+                      </li>
+                    </ul>
+                  </div>
+                  <!-- Share Modal Trigger -->
+                  <div>
+                    <button
+                      @click="$dispatch('open-share-modal')"
+                      class="flex items-center gap-1.5 rounded-[10px] border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 transition-all hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-900"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                      >
+                        <path
+                          d="M9.50005 1.8335L14.1667 6.50016L9.50005 11.1668V8.11765C5.82077 8.11765 2.74683 10.7094 2.00431 14.1668C1.89233 13.6454 1.83337 13.1042 1.83337 12.5493C1.83337 8.31514 5.26586 4.88265 9.50005 4.88265V1.8335Z"
+                          stroke="currentColor"
+                          stroke-width="1.2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                      Share
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Msg Area -->
+                <div class="relative mx-auto flex max-w-[720px] flex-col">
+                  <div
+                    class="custom-scrollbar relative z-20 max-h-[55vh] space-y-7 overflow-y-auto pb-10 lg:pb-7"
+                  >
+                    <!-- User Message -->
+                    <div
+                      class="flex justify-end"
+                      x-data="{ editing: false, text: 'Minimalist building facade with vertical panels and greenery in a planter, set against a clear blue sky for a modern aesthetic.', draft: '' }"
+                    >
+                      <div :class="editing ? 'w-full' : ''">
+                        <div
+                          class="ml-auto w-full max-w-[480px]"
+                          x-show="!editing"
+                        >
+                          <div
+                            class="shadow-theme-xs rounded-xl rounded-tr-xs bg-gray-100 px-4 py-3 dark:bg-gray-800"
+                          >
+                            <p
+                              class="text-left text-base leading-6 font-normal text-gray-800 dark:text-white/90"
+                              x-text="text"
+                            ></p>
+                          </div>
+                          <div class="mt-2 flex justify-end">
+                            <!-- Edit -->
+                            <button
+                              @click="draft = text; editing = true"
+                              data-tooltip="Edit"
+                              data-tooltip-placement="top"
+                              data-tooltip-variant="plain"
+                              class="group flex size-8 items-center justify-center rounded-lg p-2 text-sm font-medium text-gray-800 hover:bg-gray-100 hover:text-gray-900 dark:border-white/5 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white/90"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="16"
+                                height="16"
+                                viewBox="0 0 16 16"
+                                fill="none"
+                              >
+                                <path
+                                  d="M9.90891 4.06479L11.9346 6.09047M12.5149 2.87346L13.1264 3.48492C13.5169 3.87545 13.5169 4.50861 13.1264 4.89914L6.26837 11.7572C6.15231 11.8732 6.00946 11.9589 5.85243 12.0067L3.17969 12.8202L3.99313 10.1474C4.04092 9.99041 4.12663 9.84756 4.2427 9.7315L11.1007 2.87346C11.4913 2.48294 12.1244 2.48294 12.5149 2.87346Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.2"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                            </button>
+                            <!-- Copy Button -->
+                            <button
+                              x-data="{ copied: false }"
+                              @click="copied = true; setTimeout(() => copied = false, 2000);"
+                              data-tooltip="Copy"
+                              data-tooltip-placement="top"
+                              data-tooltip-variant="plain"
+                              class="group flex size-8 items-center justify-center rounded-lg p-2 text-sm font-medium text-gray-800 hover:bg-gray-100 hover:text-gray-900 dark:border-white/5 dark:bg-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white/90"
+                            >
+                              <!-- Copy Icon -->
+                              <svg
+                                x-show="!copied"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="16"
+                                height="16"
+                                viewBox="0 0 16 16"
+                                fill="none"
+                              >
+                                <path
+                                  d="M11.3253 11.3301H5.67033C5.11804 11.3301 4.67033 10.8824 4.67033 10.3301V4.67513M11.3253 11.3301L11.3253 12.3327C11.3253 12.885 10.8776 13.3327 10.3253 13.3327H3.66772C3.11544 13.3327 2.66772 12.885 2.66772 12.3327V5.67513C2.66772 5.12285 3.11544 4.67513 3.66772 4.67513H4.67033M11.3253 11.3301H12.3321C12.8844 11.3301 13.3321 10.8824 13.3321 10.3301L13.3321 3.66699C13.3321 3.11471 12.8844 2.66699 12.3321 2.66699H5.67033C5.11804 2.66699 4.67033 3.11471 4.67033 3.66699V4.67513"
+                                  stroke="currentColor"
+                                  stroke-width="1.2"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              <!-- Check Icon -->
+                              <svg
+                                x-show="copied"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="16"
+                                height="16"
+                                viewBox="0 0 16 16"
+                                fill="none"
+                              >
+                                <path
+                                  d="M12.5 4.86133L6.2221 11.1392L3.5 8.41713"
+                                  stroke="currentColor"
+                                  stroke-width="1.2"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
+                        <!-- Edit Container -->
+                        <div
+                          x-show="editing"
+                          class="w-full rounded-2xl border border-gray-200 bg-white p-3 dark:border-white/10 dark:bg-gray-900"
+                        >
+                          <!-- Textarea -->
+                          <textarea
+                            x-model="draft"
+                            rows="3"
+                            @keydown.escape="editing = false"
+                            class="w-full resize-none border-0 bg-transparent p-0 text-base leading-6 text-gray-800 [scrollbar-width:none] outline-none placeholder:text-gray-400 focus:ring-0 dark:text-white/90 [&::-webkit-scrollbar]:hidden"
+                          ></textarea>
+                          <!-- Bottom Actions -->
+                          <div class="mt-2 flex items-center justify-end gap-2">
+                            <!-- Cancel -->
+                            <button
+                              @click="editing = false"
+                              class="inline-flex h-9 items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                            >
+                              Cancel
+                            </button>
+
+                            <!-- Send -->
+                            <button
+                              @click="text = draft.trim() || text; editing = false"
+                              class="inline-flex h-9 items-center justify-center rounded-lg bg-gray-900 px-5 py-2 text-sm font-medium text-white transition hover:bg-black dark:bg-white dark:text-gray-900"
+                            >
+                              Send
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- AI Response -->
+                    <div class="flex justify-start">
+                      <div>
+                        <div class="max-w-[480px]">
+                          <p
+                            class="mb-2 flex items-center gap-1.5 text-sm text-gray-500 dark:text-gray-400"
+                          >
+                            <img src="./images/model/nanobanana.svg" alt="" />
+                            Nano Banana 2.0
+                          </p>
+                          <p
+                            class="mb-2 text-base leading-6 text-gray-800 dark:text-white/90"
+                          >
+                            I have generated Minimalist building facade with
+                            vertical panels and greenery in a planter, set
+                            against a clear blue sky for a modern aesthetic.
+                          </p>
+                          <div
+                            class="group relative w-full max-w-[300px] overflow-hidden rounded-xl"
+                          >
+                            <img
+                              src="./images/ai/img-1.png"
+                              class="w-full rounded-xl border border-gray-100 object-cover dark:border-gray-700"
+                              alt=""
+                            />
+                            <!-- Hover Action Bar -->
+                            <div
+                              class="absolute right-0 bottom-0 left-0 flex translate-y-full items-center justify-between px-3 py-3 opacity-0 transition-all duration-300 ease-in-out group-hover:translate-y-0 group-hover:opacity-100"
+                            >
+                              <div class="flex items-center gap-2">
+                                <!-- Edit Button -->
+                                <button
+                                  data-tooltip="Edit"
+                                  data-tooltip-placement="top"
+                                  data-tooltip-variant="no-arrow"
+                                  class="inline-flex size-9 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow backdrop-blur-sm transition hover:bg-white"
+                                >
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="16"
+                                    height="16"
+                                    viewBox="0 0 16 16"
+                                    fill="none"
+                                  >
+                                    <path
+                                      d="M9.90891 4.06528L11.9346 6.09096M12.5149 2.87395L13.1264 3.48541C13.5169 3.87594 13.5169 4.5091 13.1264 4.89962L6.26837 11.7577C6.15231 11.8737 6.00946 11.9594 5.85243 12.0072L3.17969 12.8207L3.99313 10.1479C4.04092 9.9909 4.12663 9.84805 4.2427 9.73198L11.1007 2.87395C11.4913 2.48342 12.1244 2.48342 12.5149 2.87395Z"
+                                      stroke="currentColor"
+                                      stroke-width="1.5"
+                                      stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                    />
+                                  </svg>
+                                </button>
+                                <!-- Regenerate Button -->
+                                <button
+                                  data-tooltip="Regenerate"
+                                  data-tooltip-placement="top"
+                                  data-tooltip-variant="no-arrow"
+                                  class="inline-flex size-9 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow backdrop-blur-sm transition hover:bg-white"
+                                >
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="16"
+                                    height="16"
+                                    viewBox="0 0 16 16"
+                                    fill="none"
+                                  >
+                                    <path
+                                      d="M13.6351 6.49025C13.3027 5.24998 12.5704 4.15402 11.5517 3.37235C10.5331 2.59068 9.28491 2.16699 8.00088 2.16699C6.71685 2.16699 5.4687 2.59068 4.45001 3.37235C3.43133 4.15402 2.69903 5.24998 2.3667 6.49025C2.29893 6.74315 2.25572 6.92051 2.22986 7.04262M2.36489 9.50909C2.69722 10.7494 3.42952 11.8453 4.4482 12.627C5.46689 13.4087 6.71504 13.8324 7.99907 13.8324C9.2831 13.8324 10.5312 13.4087 11.5499 12.627C12.5686 11.8453 13.3009 10.7494 13.6333 9.50909C13.7024 9.25111 13.7462 9.07175 13.7724 8.94947M1.13611 5.0999L2.22986 7.04262L2.29253 7.15392L4.34633 5.99744M11.6601 10.0022L13.7139 8.84571L13.7724 8.94947M14.8704 10.8997L13.7724 8.94947"
+                                      stroke="currentColor"
+                                      stroke-width="1.2"
+                                      stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                    />
+                                  </svg>
+                                </button>
+                                <!-- Copy Button -->
+                                <button
+                                  x-data="{ copied: false }"
+                                  @click="copied = true; setTimeout(() => copied = false, 2000)"
+                                  data-tooltip="Copy"
+                                  data-tooltip-placement="top"
+                                  data-tooltip-variant="no-arrow"
+                                  class="inline-flex size-9 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow backdrop-blur-sm transition hover:bg-white"
+                                >
+                                  <!-- Copy Icon -->
+                                  <svg
+                                    x-show="!copied"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="16"
+                                    height="16"
+                                    viewBox="0 0 16 16"
+                                    fill="none"
+                                  >
+                                    <path
+                                      d="M11.3254 11.3301H5.67045C5.11817 11.3301 4.67045 10.8824 4.67045 10.3301V4.67513M11.3254 11.3301L11.3254 12.3327C11.3254 12.885 10.8777 13.3327 10.3254 13.3327H3.66785C3.11556 13.3327 2.66785 12.885 2.66785 12.3327V5.67513C2.66785 5.12285 3.11556 4.67513 3.66785 4.67513H4.67045M11.3254 11.3301H12.3322C12.8845 11.3301 13.3322 10.8824 13.3322 10.3301L13.3322 3.66699C13.3322 3.11471 12.8845 2.66699 12.3322 2.66699H5.67045C5.11817 2.66699 4.67045 3.11471 4.67045 3.66699V4.67513"
+                                      stroke="currentColor"
+                                      stroke-width="1.2"
+                                      stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                    />
+                                  </svg>
+                                  <!-- Check Icon -->
+                                  <svg
+                                    x-show="copied"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="16"
+                                    height="16"
+                                    viewBox="0 0 16 16"
+                                    fill="none"
+                                  >
+                                    <path
+                                      d="M12.5 4.86133L6.2221 11.1392L3.5 8.41713"
+                                      stroke="currentColor"
+                                      stroke-width="1.2"
+                                      stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                    />
+                                  </svg>
+                                </button>
+                              </div>
+                              <!-- Download Button -->
+                              <button
+                                data-tooltip="Download"
+                                data-tooltip-placement="top"
+                                data-tooltip-variant="no-arrow"
+                                class="inline-flex size-9 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow backdrop-blur-sm transition hover:bg-white"
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  width="18"
+                                  height="18"
+                                  viewBox="0 0 18 18"
+                                  fill="none"
+                                >
+                                  <path
+                                    d="M15.0003 12V13.875C15.0003 14.4963 14.4966 15 13.8753 15H4.12463C3.50331 15 2.99963 14.4963 2.99963 13.875V12M9.00112 12L9.00112 3M5.53091 8.53155L8.99954 11.998L12.4684 8.53155"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                  />
+                                </svg>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Fixed Input Wrapper -->
+                  <div
+                    class="fixed bottom-5 left-1/2 z-20 w-full -translate-x-1/2 transform px-4 sm:px-6 lg:bottom-10 lg:px-8"
+                  >
+                    <!-- Container with max width -->
+                    <div
+                      class="mx-auto w-full max-w-[720px] rounded-2xl border border-gray-200 bg-white p-3 shadow-xs dark:border-gray-700 dark:bg-white/5"
+                    >
+                      <!-- Textarea -->
+                      <textarea
+                        placeholder="Type your prompt here..."
+                        class="h-20 w-full resize-none border-none bg-transparent p-0 px-2 font-normal text-gray-800 outline-none placeholder:text-gray-400 focus:ring-0 dark:text-white"
+                      ></textarea>
+
+                      <!-- Bottom Section -->
+                      <div class="flex items-center justify-between pt-2">
+                        <div class="flex gap-2">
+                          <label
+                            data-tooltip="Attachment"
+                            data-tooltip-placement="top"
+                            data-tooltip-variant="no-arrow"
+                            class="flex size-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 text-sm text-gray-500 hover:text-gray-700 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-gray-300"
+                          >
+                            <input type="file" class="sr-only" />
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="20"
+                              height="20"
+                              viewBox="0 0 20 20"
+                              fill="none"
+                            >
+                              <path
+                                fill-rule="evenodd"
+                                clip-rule="evenodd"
+                                d="M8.58191 1.54199C10.5624 1.54218 12.1688 3.14806 12.1688 5.12891V13.4541C12.1685 14.6513 11.1972 15.6221 9.99988 15.6221C8.80293 15.6217 7.83224 14.6511 7.83191 13.4541V5.12891C7.83191 4.71484 8.1679 4.37915 8.58191 4.37891C8.99612 4.37891 9.33191 4.71469 9.33191 5.12891V13.4541C9.33224 13.8226 9.63135 14.1217 9.99988 14.1221C10.3688 14.1221 10.6685 13.8229 10.6688 13.4541V12.0537C10.6687 12.0478 10.6679 12.0412 10.6678 12.0352L10.6688 5.12891C10.6688 3.97681 9.73429 3.04218 8.58191 3.04199C7.42969 3.04217 6.495 3.97664 6.495 5.12891V13.4541C6.49533 15.3893 8.06465 16.9587 9.99988 16.959C11.9353 16.959 13.5044 15.3895 13.5048 13.4541V7.96484C13.5049 7.55092 13.8409 7.21511 14.2548 7.21484C14.6689 7.21484 15.0046 7.55076 15.0048 7.96484V13.4541C15.0044 16.2179 12.7638 18.459 9.99988 18.459C7.23623 18.4587 4.99533 16.2177 4.995 13.4541V5.12891C4.995 3.14821 6.60126 1.54217 8.58191 1.54199Z"
+                                fill="currentColor"
+                              />
+                            </svg>
+                          </label>
+                          <!-- Mobile Actions -->
+                          <div
+                            class="relative block sm:hidden"
+                            x-data="{
+                              open: false, 
+                              activeMenu: null,
+                              aspectRatio: '3:4',
+                              variants: '1',
+                              resolution: '2K'
+                            }"
+                            @click.away="open = false; activeMenu = null"
+                            @keydown.escape.window="open = false; activeMenu = null"
+                          >
+                            <button
+                              @click="open = !open"
+                              class="flex size-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 text-sm text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:text-gray-300"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M14.6534 5.90384C14.6534 4.48402 13.5024 3.33301 12.0826 3.33301C10.6628 3.33301 9.51176 4.48403 9.51174 5.90384M14.6534 5.90384C14.6534 7.32367 13.5024 8.47467 12.0826 8.47467C10.6627 8.47467 9.51174 7.32367 9.51174 5.90384M14.6534 5.90384L17.7084 5.90381M9.51174 5.90384L2.29169 5.90381M5.34664 14.0955C5.34664 12.6757 6.49764 11.5247 7.91747 11.5247C9.3373 11.5247 10.4883 12.6757 10.4883 14.0955M5.34664 14.0955C5.34664 15.5153 6.49764 16.6663 7.91747 16.6663C9.3373 16.6663 10.4883 15.5153 10.4883 14.0955M5.34664 14.0955L2.29169 14.0955M10.4883 14.0955L17.7084 14.0955"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                            </button>
+                            <!-- Mobile Settings Panel -->
+                            <div
+                              x-show="open"
+                              x-cloak
+                              class="shadow-theme-md absolute bottom-full left-0 mb-2 w-56 overflow-hidden rounded-2xl bg-white p-1.5 dark:bg-gray-900"
+                            >
+                              <!-- Main Menu -->
+                              <div x-show="activeMenu === null">
+                                <button
+                                  @click="activeMenu = 'aspect-ratio'"
+                                  class="flex w-full items-center justify-between gap-2 rounded-lg px-3.5 py-3 text-gray-800 hover:bg-gray-100 dark:text-white/90 dark:hover:bg-gray-800"
+                                >
+                                  <div class="flex items-center gap-2.5">
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      width="18"
+                                      height="18"
+                                      viewBox="0 0 20 20"
+                                      fill="none"
+                                    >
+                                      <path
+                                        d="M15.0001 14.9997L15.0001 4.99967C15.0001 4.0792 14.2539 3.33301 13.3335 3.33301L6.66679 3.33301C5.74631 3.33301 5.00012 4.0792 5.00012 4.99967L5.00012 14.9997C5.00012 15.9201 5.74631 16.6663 6.66679 16.6663L13.3335 16.6663C14.2539 16.6663 15.0001 15.9201 15.0001 14.9997Z"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                      />
+                                    </svg>
+                                    <span class="text-sm font-medium"
+                                      >Aspect Ratio</span
+                                    >
+                                  </div>
+                                  <div class="flex items-center gap-1">
+                                    <span
+                                      x-text="aspectRatio"
+                                      class="text-sm"
+                                    ></span>
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      width="16"
+                                      height="16"
+                                      viewBox="0 0 16 16"
+                                      fill="none"
+                                    >
+                                      <path
+                                        d="M5.91669 12.1663L10.0834 7.99967L5.91669 3.83301"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                      />
+                                    </svg>
+                                  </div>
+                                </button>
+
+                                <button
+                                  @click="activeMenu = 'variants'"
+                                  class="flex w-full items-center justify-between gap-2 rounded-lg px-3.5 py-3 text-gray-800 hover:bg-gray-100 dark:text-white/90 dark:hover:bg-gray-800"
+                                >
+                                  <div class="flex items-center gap-2.5">
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      width="18"
+                                      height="18"
+                                      viewBox="0 0 20 20"
+                                      fill="none"
+                                    >
+                                      <path
+                                        d="M4.18733 11.3287L2.61708 11.8916C2.19187 12.044 2.19187 12.6453 2.61708 12.7978L9.51246 15.2695C9.82748 15.3825 10.1719 15.3825 10.487 15.2695L17.3824 12.7978C17.8076 12.6453 17.8076 12.044 17.3824 11.8916L15.8194 11.3313M9.51246 4.72923L2.61708 7.20101C2.19187 7.35343 2.19187 7.95477 2.61708 8.10719L9.51246 10.579C9.82748 10.6919 10.1719 10.6919 10.487 10.579L17.3824 8.1072C17.8076 7.95477 17.8076 7.35343 17.3824 7.20101L10.487 4.72923C10.172 4.6163 9.82748 4.6163 9.51246 4.72923Z"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                      />
+                                    </svg>
+                                    <span class="text-sm font-medium"
+                                      >Variants</span
+                                    >
+                                  </div>
+                                  <div class="flex items-center gap-1">
+                                    <span
+                                      x-text="variants"
+                                      class="text-sm"
+                                    ></span>
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      width="16"
+                                      height="16"
+                                      viewBox="0 0 16 16"
+                                      fill="none"
+                                    >
+                                      <path
+                                        d="M5.91669 12.1663L10.0834 7.99967L5.91669 3.83301"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                      />
+                                    </svg>
+                                  </div>
+                                </button>
+
+                                <button
+                                  @click="activeMenu = 'resolution'"
+                                  class="flex w-full items-center justify-between gap-2 rounded-lg px-3.5 py-3 text-gray-800 hover:bg-gray-100 dark:text-white/90 dark:hover:bg-gray-800"
+                                >
+                                  <div class="flex items-center gap-2.5">
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      width="18"
+                                      height="18"
+                                      viewBox="0 0 20 20"
+                                      fill="none"
+                                    >
+                                      <path
+                                        d="M14.0339 3.33301H5.96607C5.50036 3.33301 5.07326 3.59191 4.85784 4.0048L3.09863 7.37662C2.86279 7.82865 2.92512 8.37862 3.25616 8.7664L10 16.6663L16.7439 8.7664C17.0749 8.37862 17.1372 7.82865 16.9014 7.37662L15.1422 4.0048C14.9268 3.59191 14.4997 3.33301 14.0339 3.33301Z"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                      />
+                                      <path
+                                        d="M7.08334 7.28711L12.9167 7.28711"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                      />
+                                    </svg>
+                                    <span class="text-sm font-medium"
+                                      >Resolution</span
+                                    >
+                                  </div>
+                                  <div class="flex items-center gap-1">
+                                    <span
+                                      x-text="resolution"
+                                      class="text-sm"
+                                    ></span>
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      width="16"
+                                      height="16"
+                                      viewBox="0 0 16 16"
+                                      fill="none"
+                                    >
+                                      <path
+                                        d="M5.91669 12.1663L10.0834 7.99967L5.91669 3.83301"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                      />
+                                    </svg>
+                                  </div>
+                                </button>
+                              </div>
+                              <!-- Aspect Ratio Sub-menu -->
+                              <div x-show="activeMenu === 'aspect-ratio'">
+                                <div
+                                  class="flex items-center gap-1.5 border-b border-gray-100 px-2 py-2 dark:border-gray-800"
+                                >
+                                  <button
+                                    @click="activeMenu = null"
+                                    class="flex items-center justify-center rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800"
+                                  >
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      width="16"
+                                      height="16"
+                                      viewBox="0 0 16 16"
+                                      fill="none"
+                                    >
+                                      <path
+                                        d="M10.0833 12.1663L5.91663 7.99967L10.0833 3.83301"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                      />
+                                    </svg>
+                                  </button>
+                                  <span
+                                    class="text-sm font-medium text-gray-800 dark:text-white"
+                                    >Aspect Ratio</span
+                                  >
+                                </div>
+                                <ul class="space-y-0.5 p-1.5">
+                                  <li>
+                                    <button
+                                      @click="aspectRatio = '16:9'; open = false; activeMenu = null"
+                                      :class="aspectRatio === '16:9' ? 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                      class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    >
+                                      <svg
+                                        class="shrink-0"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 18 18"
+                                        fill="none"
+                                      >
+                                        <path
+                                          d="M14.25 5.25H3.75C2.92157 5.25 2.25 5.92157 2.25 6.75V11.25C2.25 12.0784 2.92157 12.75 3.75 12.75H14.25C15.0784 12.75 15.75 12.0784 15.75 11.25V6.75C15.75 5.92157 15.0784 5.25 14.25 5.25Z"
+                                          stroke="currentColor"
+                                          stroke-width="1.3"
+                                          stroke-linecap="round"
+                                          stroke-linejoin="round"
+                                        />
+                                      </svg>
+                                      16:9
+                                    </button>
+                                  </li>
+                                  <li>
+                                    <button
+                                      @click="aspectRatio = '4:3'; open = false; activeMenu = null"
+                                      :class="aspectRatio === '4:3' ? 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                      class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    >
+                                      <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 18 18"
+                                        fill="none"
+                                      >
+                                        <path
+                                          d="M13.5 4.5H4.5C3.67157 4.5 3 5.17157 3 6V12C3 12.8284 3.67157 13.5 4.5 13.5H13.5C14.3284 13.5 15 12.8284 15 12V6C15 5.17157 14.3284 4.5 13.5 4.5Z"
+                                          stroke="currentColor"
+                                          stroke-width="1.3"
+                                          stroke-linecap="round"
+                                          stroke-linejoin="round"
+                                        />
+                                      </svg>
+                                      4:3
+                                    </button>
+                                  </li>
+                                  <li>
+                                    <button
+                                      @click="aspectRatio = '1:1'; open = false; activeMenu = null"
+                                      :class="aspectRatio === '1:1' ? 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                      class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    >
+                                      <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 18 18"
+                                        fill="none"
+                                      >
+                                        <path
+                                          d="M12.75 3.75H5.25C4.42157 3.75 3.75 4.42157 3.75 5.25V12.75C3.75 13.5784 4.42157 14.25 5.25 14.25H12.75C13.5784 14.25 14.25 13.5784 14.25 12.75V5.25C14.25 4.42157 13.5784 3.75 12.75 3.75Z"
+                                          stroke="currentColor"
+                                          stroke-width="1.3"
+                                          stroke-linecap="round"
+                                          stroke-linejoin="round"
+                                        />
+                                      </svg>
+                                      1:1
+                                    </button>
+                                  </li>
+                                  <li>
+                                    <button
+                                      @click="aspectRatio = '3:4'; open = false; activeMenu = null"
+                                      :class="aspectRatio === '3:4' ? 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                      class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    >
+                                      <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 18 18"
+                                        fill="none"
+                                      >
+                                        <path
+                                          d="M13.5001 13.5L13.5001 4.5C13.5001 3.67157 12.8285 3 12.0001 3L6.00012 3C5.17169 3 4.50012 3.67157 4.50012 4.5L4.50012 13.5C4.50012 14.3284 5.17169 15 6.00012 15L12.0001 15C12.8285 15 13.5001 14.3284 13.5001 13.5Z"
+                                          stroke="currentColor"
+                                          stroke-width="1.3"
+                                          stroke-linecap="round"
+                                          stroke-linejoin="round"
+                                        />
+                                      </svg>
+                                      3:4
+                                    </button>
+                                  </li>
+                                  <li>
+                                    <button
+                                      @click="aspectRatio = '9:16'; open = false; activeMenu = null"
+                                      :class="aspectRatio === '9:16' ? 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                      class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    >
+                                      <svg
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        width="18"
+                                        height="18"
+                                        viewBox="0 0 18 18"
+                                        fill="none"
+                                      >
+                                        <path
+                                          d="M12.75 14.249L12.75 3.74902C12.75 2.9206 12.0784 2.24902 11.25 2.24902L6.75 2.24902C5.92157 2.24902 5.25 2.9206 5.25 3.74902L5.25 14.249C5.25 15.0775 5.92157 15.749 6.75 15.749L11.25 15.749C12.0784 15.749 12.75 15.0775 12.75 14.249Z"
+                                          stroke="currentColor"
+                                          stroke-width="1.3"
+                                          stroke-linecap="round"
+                                          stroke-linejoin="round"
+                                        />
+                                      </svg>
+                                      9:16
+                                    </button>
+                                  </li>
+                                </ul>
+                              </div>
+                              <!-- Variants Sub-menu -->
+                              <div x-show="activeMenu === 'variants'">
+                                <div
+                                  class="flex items-center gap-1.5 border-b border-gray-100 px-2 py-2 dark:border-gray-800"
+                                >
+                                  <button
+                                    @click="activeMenu = null"
+                                    class="flex items-center justify-center rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800"
+                                  >
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      width="16"
+                                      height="16"
+                                      viewBox="0 0 16 16"
+                                      fill="none"
+                                    >
+                                      <path
+                                        d="M10.0833 12.1663L5.91663 7.99967L10.0833 3.83301"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                      />
+                                    </svg>
+                                  </button>
+                                  <span
+                                    class="text-sm font-medium text-gray-800 dark:text-white"
+                                    >Variants</span
+                                  >
+                                </div>
+                                <ul class="space-y-0.5 p-1.5">
+                                  <li>
+                                    <button
+                                      @click="variants = '1'; open = false; activeMenu = null"
+                                      :class="variants === '1' ? 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                      class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    >
+                                      1
+                                    </button>
+                                  </li>
+                                  <li>
+                                    <button
+                                      @click="variants = '2'; open = false; activeMenu = null"
+                                      :class="variants === '2' ? 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                      class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    >
+                                      2
+                                    </button>
+                                  </li>
+                                  <li>
+                                    <button
+                                      @click="variants = '3'; open = false; activeMenu = null"
+                                      :class="variants === '3' ? 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                      class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    >
+                                      3
+                                    </button>
+                                  </li>
+                                  <li>
+                                    <button
+                                      @click="variants = '4'; open = false; activeMenu = null"
+                                      :class="variants === '4' ? 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                      class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    >
+                                      4
+                                    </button>
+                                  </li>
+                                </ul>
+                              </div>
+                              <!-- Resolution Sub-menu -->
+                              <div x-show="activeMenu === 'resolution'">
+                                <div
+                                  class="flex items-center gap-1.5 border-b border-gray-100 px-2 py-2 dark:border-gray-800"
+                                >
+                                  <button
+                                    @click="activeMenu = null"
+                                    class="flex items-center justify-center rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800"
+                                  >
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      width="16"
+                                      height="16"
+                                      viewBox="0 0 16 16"
+                                      fill="none"
+                                    >
+                                      <path
+                                        d="M10.0833 12.1663L5.91663 7.99967L10.0833 3.83301"
+                                        stroke="currentColor"
+                                        stroke-width="1.5"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                      />
+                                    </svg>
+                                  </button>
+                                  <span
+                                    class="text-sm font-medium text-gray-800 dark:text-white"
+                                    >Resolution</span
+                                  >
+                                </div>
+                                <ul class="space-y-0.5 p-1.5">
+                                  <li>
+                                    <button
+                                      @click="resolution = '2K'; open = false; activeMenu = null"
+                                      :class="resolution === '2K' ? 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                      class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    >
+                                      2K
+                                    </button>
+                                  </li>
+                                  <li>
+                                    <button
+                                      @click="resolution = '4K'; open = false; activeMenu = null"
+                                      :class="resolution === '4K' ? 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                      class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    >
+                                      4K
+                                    </button>
+                                  </li>
+                                  <li>
+                                    <button
+                                      @click="resolution = '8K'; open = false; activeMenu = null"
+                                      :class="resolution === '8K' ? 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                      class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    >
+                                      8K
+                                    </button>
+                                  </li>
+                                  <li>
+                                    <button
+                                      @click="resolution = '16K'; open = false; activeMenu = null"
+                                      :class="resolution === '16K' ? 'bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                      class="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    >
+                                      16K
+                                    </button>
+                                  </li>
+                                </ul>
+                              </div>
+                            </div>
+                          </div>
+                          <div class="hidden gap-2 sm:flex">
+                            <!-- Aspect Ratio Dropdown -->
+                            <div
+                              class="relative"
+                              x-data="{ open: false, selected: '3:4' }"
+                              @click.away="open = false"
+                              @keydown.escape.window="open = false"
+                            >
+                              <button
+                                data-tooltip="Aspect Ratio"
+                                data-tooltip-placement="top"
+                                data-tooltip-variant="no-arrow"
+                                @click="open = !open"
+                                :aria-expanded="open"
+                                class="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 py-2 pr-3 pl-2.5 text-sm text-gray-500 hover:text-gray-700 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-gray-300"
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  width="20"
+                                  height="20"
+                                  viewBox="0 0 20 20"
+                                  fill="none"
+                                >
+                                  <path
+                                    d="M15.0001 14.9997L15.0001 4.99967C15.0001 4.0792 14.2539 3.33301 13.3335 3.33301L6.66679 3.33301C5.74631 3.33301 5.00012 4.0792 5.00012 4.99967L5.00012 14.9997C5.00012 15.9201 5.74631 16.6663 6.66679 16.6663L13.3335 16.6663C14.2539 16.6663 15.0001 15.9201 15.0001 14.9997Z"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                  />
+                                </svg>
+                                <span x-text="selected"></span>
+                              </button>
+                              <ul
+                                x-show="open"
+                                x-transition.origin.bottom.left
+                                x-cloak
+                                role="menu"
+                                class="shadow-theme-md absolute bottom-full left-0 mb-2 min-w-[106px] space-y-0.5 rounded-xl bg-white p-1.5 dark:bg-gray-900"
+                              >
+                                <li>
+                                  <button
+                                    @click="selected = '16:9'; open = false"
+                                    :class="selected === '16:9' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                    class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    role="menuitem"
+                                  >
+                                    <svg
+                                      class="shrink-0"
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      width="18"
+                                      height="18"
+                                      viewBox="0 0 18 18"
+                                      fill="none"
+                                    >
+                                      <path
+                                        d="M14.25 5.25H3.75C2.92157 5.25 2.25 5.92157 2.25 6.75V11.25C2.25 12.0784 2.92157 12.75 3.75 12.75H14.25C15.0784 12.75 15.75 12.0784 15.75 11.25V6.75C15.75 5.92157 15.0784 5.25 14.25 5.25Z"
+                                        stroke="currentColor"
+                                        stroke-width="1.3"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                      />
+                                    </svg>
+                                    16:9
+                                  </button>
+                                </li>
+                                <li>
+                                  <button
+                                    @click="selected = '4:3'; open = false"
+                                    :class="selected === '4:3' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                    class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    role="menuitem"
+                                  >
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      width="18"
+                                      height="18"
+                                      viewBox="0 0 18 18"
+                                      fill="none"
+                                    >
+                                      <path
+                                        d="M13.5 4.5H4.5C3.67157 4.5 3 5.17157 3 6V12C3 12.8284 3.67157 13.5 4.5 13.5H13.5C14.3284 13.5 15 12.8284 15 12V6C15 5.17157 14.3284 4.5 13.5 4.5Z"
+                                        stroke="currentColor"
+                                        stroke-width="1.3"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                      />
+                                    </svg>
+                                    4:3
+                                  </button>
+                                </li>
+                                <li>
+                                  <button
+                                    @click="selected = '1:1'; open = false"
+                                    :class="selected === '1:1' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                    class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    role="menuitem"
+                                  >
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      width="18"
+                                      height="18"
+                                      viewBox="0 0 18 18"
+                                      fill="none"
+                                    >
+                                      <path
+                                        d="M12.75 3.75H5.25C4.42157 3.75 3.75 4.42157 3.75 5.25V12.75C3.75 13.5784 4.42157 14.25 5.25 14.25H12.75C13.5784 14.25 14.25 13.5784 14.25 12.75V5.25C14.25 4.42157 13.5784 3.75 12.75 3.75Z"
+                                        stroke="currentColor"
+                                        stroke-width="1.3"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                      />
+                                    </svg>
+                                    1:1
+                                  </button>
+                                </li>
+                                <li>
+                                  <button
+                                    @click="selected = '3:4'; open = false"
+                                    :class="selected === '3:4' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                    class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    role="menuitem"
+                                  >
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      width="18"
+                                      height="18"
+                                      viewBox="0 0 18 18"
+                                      fill="none"
+                                    >
+                                      <path
+                                        d="M13.5001 13.5L13.5001 4.5C13.5001 3.67157 12.8285 3 12.0001 3L6.00012 3C5.17169 3 4.50012 3.67157 4.50012 4.5L4.50012 13.5C4.50012 14.3284 5.17169 15 6.00012 15L12.0001 15C12.8285 15 13.5001 14.3284 13.5001 13.5Z"
+                                        stroke="currentColor"
+                                        stroke-width="1.3"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                      />
+                                    </svg>
+                                    3:4
+                                  </button>
+                                </li>
+                                <li>
+                                  <button
+                                    @click="selected = '9:16'; open = false"
+                                    :class="selected === '9:16' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                    class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    role="menuitem"
+                                  >
+                                    <svg
+                                      xmlns="http://www.w3.org/2000/svg"
+                                      width="18"
+                                      height="18"
+                                      viewBox="0 0 18 18"
+                                      fill="none"
+                                    >
+                                      <path
+                                        d="M12.75 14.249L12.75 3.74902C12.75 2.9206 12.0784 2.24902 11.25 2.24902L6.75 2.24902C5.92157 2.24902 5.25 2.9206 5.25 3.74902L5.25 14.249C5.25 15.0775 5.92157 15.749 6.75 15.749L11.25 15.749C12.0784 15.749 12.75 15.0775 12.75 14.249Z"
+                                        stroke="currentColor"
+                                        stroke-width="1.3"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                      />
+                                    </svg>
+                                    9:16
+                                  </button>
+                                </li>
+                              </ul>
+                            </div>
+                            <!-- Variant Dropdown -->
+                            <div
+                              class="relative"
+                              x-data="{ open: false, selected: '1' }"
+                              @click.away="open = false"
+                              @keydown.escape.window="open = false"
+                            >
+                              <button
+                                data-tooltip="Variants"
+                                data-tooltip-placement="top"
+                                data-tooltip-variant="no-arrow"
+                                @click="open = !open"
+                                :aria-expanded="open"
+                                class="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 py-2 pr-3 pl-2.5 text-sm text-gray-500 hover:text-gray-700 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-gray-300"
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  width="20"
+                                  height="20"
+                                  viewBox="0 0 20 20"
+                                  fill="none"
+                                >
+                                  <path
+                                    d="M4.18733 11.3287L2.61708 11.8916C2.19187 12.044 2.19187 12.6453 2.61708 12.7978L9.51246 15.2695C9.82748 15.3825 10.1719 15.3825 10.487 15.2695L17.3824 12.7978C17.8076 12.6453 17.8076 12.044 17.3824 11.8916L15.8194 11.3313M9.51246 4.72923L2.61708 7.20101C2.19187 7.35343 2.19187 7.95477 2.61708 8.10719L9.51246 10.579C9.82748 10.6919 10.1719 10.6919 10.487 10.579L17.3824 8.1072C17.8076 7.95477 17.8076 7.35343 17.3824 7.20101L10.487 4.72923C10.172 4.6163 9.82748 4.6163 9.51246 4.72923Z"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                  />
+                                </svg>
+                                <span x-text="selected"></span>
+                              </button>
+                              <ul
+                                x-show="open"
+                                x-transition.origin.bottom.left
+                                x-cloak
+                                role="menu"
+                                class="shadow-theme-md absolute bottom-full left-0 mb-2 min-w-[74px] space-y-0.5 rounded-xl bg-white p-1.5 dark:bg-gray-900"
+                              >
+                                <li>
+                                  <button
+                                    @click="selected = '1'; open = false"
+                                    :class="selected === '1' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                    class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    role="menuitem"
+                                  >
+                                    1
+                                  </button>
+                                </li>
+                                <li>
+                                  <button
+                                    @click="selected = '2'; open = false"
+                                    :class="selected === '2' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                    class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    role="menuitem"
+                                  >
+                                    2
+                                  </button>
+                                </li>
+                                <li>
+                                  <button
+                                    @click="selected = '3'; open = false"
+                                    :class="selected === '3' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                    class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    role="menuitem"
+                                  >
+                                    3
+                                  </button>
+                                </li>
+                                <li>
+                                  <button
+                                    @click="selected = '4'; open = false"
+                                    :class="selected === '4' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                    class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    role="menuitem"
+                                  >
+                                    4
+                                  </button>
+                                </li>
+                              </ul>
+                            </div>
+                            <!-- Resolution Dropdown -->
+                            <div
+                              class="relative"
+                              x-data="{ open: false, selected: '2K' }"
+                              @click.away="open = false"
+                              @keydown.escape.window="open = false"
+                            >
+                              <button
+                                data-tooltip="Resolution"
+                                data-tooltip-placement="top"
+                                data-tooltip-variant="no-arrow"
+                                @click="open = !open"
+                                :aria-expanded="open"
+                                class="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-200 py-2 pr-3 pl-2.5 text-sm text-gray-500 hover:text-gray-700 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-gray-300"
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  width="20"
+                                  height="20"
+                                  viewBox="0 0 20 20"
+                                  fill="none"
+                                >
+                                  <path
+                                    d="M14.0339 3.33301H5.96607C5.50036 3.33301 5.07326 3.59191 4.85784 4.0048L3.09863 7.37662C2.86279 7.82865 2.92512 8.37862 3.25616 8.7664L10 16.6663L16.7439 8.7664C17.0749 8.37862 17.1372 7.82865 16.9014 7.37662L15.1422 4.0048C14.9268 3.59191 14.4997 3.33301 14.0339 3.33301Z"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                  />
+                                  <path
+                                    d="M7.08334 7.28711L12.9167 7.28711"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                  />
+                                </svg>
+                                <span x-text="selected"></span>
+                              </button>
+                              <ul
+                                x-show="open"
+                                x-transition.origin.bottom.left
+                                x-cloak
+                                role="menu"
+                                class="shadow-theme-md absolute bottom-full left-0 mb-2 min-w-[86px] space-y-0.5 rounded-xl bg-white p-1.5 dark:bg-gray-900"
+                              >
+                                <li>
+                                  <button
+                                    @click="selected = '2K'; open = false"
+                                    :class="selected === '2K' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                    class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    role="menuitem"
+                                  >
+                                    2K
+                                  </button>
+                                </li>
+                                <li>
+                                  <button
+                                    @click="selected = '4K'; open = false"
+                                    :class="selected === '4K' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                    class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    role="menuitem"
+                                  >
+                                    4K
+                                  </button>
+                                </li>
+                                <li>
+                                  <button
+                                    @click="selected = '8K'; open = false"
+                                    :class="selected === '8K' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                    class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    role="menuitem"
+                                  >
+                                    8K
+                                  </button>
+                                </li>
+                                <li>
+                                  <button
+                                    @click="selected = '16K'; open = false"
+                                    :class="selected === '16K' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                    class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                    role="menuitem"
+                                  >
+                                    16K
+                                  </button>
+                                </li>
+                              </ul>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- Model -->
+                        <div class="flex items-center gap-2">
+                          <!-- Model Dropdown here -->
+                          <div
+                            class="relative"
+                            x-data="{ open: false, selected: 'Nano Banana Pro' }"
+                            @click.away="open = false"
+                            @keydown.escape.window="open = false"
+                          >
+                            <button
+                              @click="open = !open"
+                              :aria-expanded="open"
+                              class="flex h-9 items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-900"
+                            >
+                              <!-- Auto Select icon -->
+                              <svg
+                                x-show="selected === 'Auto'"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="18"
+                                height="18"
+                                viewBox="0 0 18 18"
+                                fill="none"
+                              >
+                                <path
+                                  d="M9.61054 2.0625L3.58887 10.5264H8.38943L8.38943 15.9375L14.4111 7.47361L9.61054 7.47361V2.0625Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              <!-- Nano Banana icon -->
+                              <img
+                                x-show="selected === 'Nano Banana Pro'"
+                                src="./images/model/nanobanana.svg"
+                                width="18"
+                                height="18"
+                                alt="nano banana"
+                              />
+                              <!-- GPT icon -->
+                              <img
+                                x-show="selected === 'GPT 4.5 Image'"
+                                src="./images/model/gpt-light.svg"
+                                width="18"
+                                height="18"
+                                class="block dark:hidden"
+                                alt="gpt"
+                              />
+                              <img
+                                x-show="selected === 'GPT 4.5 Image'"
+                                src="./images/model/gpt-dark.svg"
+                                width="18"
+                                height="18"
+                                class="hidden dark:block"
+                                alt="gpt"
+                              />
+                              <!-- Seedream icon -->
+                              <img
+                                x-show="selected === 'Seedream 5.0'"
+                                src="./images/model/seedream.svg"
+                                width="18"
+                                height="18"
+                                alt="seedream"
+                              />
+                              <!-- FLUX icon -->
+                              <img
+                                x-show="selected === 'FLUX.2 Pro'"
+                                src="./images/model/flux.svg"
+                                width="18"
+                                height="18"
+                                class="block dark:hidden"
+                                alt="flux"
+                              />
+                              <img
+                                x-show="selected === 'FLUX.2 Pro'"
+                                src="./images/model/flux-dark.svg"
+                                width="18"
+                                height="18"
+                                class="hidden dark:block"
+                                alt="flux"
+                              />
+                              <!-- Grok Imagine icon -->
+                              <img
+                                x-show="selected === 'Grok Imagine'"
+                                src="./images/model/grok-light.svg"
+                                width="18"
+                                height="18"
+                                class="block dark:hidden"
+                                alt="grok"
+                              />
+                              <img
+                                x-show="selected === 'Grok Imagine'"
+                                src="./images/model/grok-dark.svg"
+                                width="18"
+                                height="18"
+                                class="hidden dark:block"
+                                alt="grok"
+                              />
+                              <!-- Ideogram icon -->
+                              <img
+                                x-show="selected === 'Ideogram'"
+                                src="./images/model/ideogram.svg"
+                                width="18"
+                                height="18"
+                                class="block dark:hidden"
+                                alt="ideogram"
+                              />
+                              <img
+                                x-show="selected === 'Ideogram'"
+                                src="./images/model/ideogram-dark.svg"
+                                width="18"
+                                height="18"
+                                class="hidden dark:block"
+                                alt="ideogram"
+                              />
+                              <span x-text="selected"></span>
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="18"
+                                height="18"
+                                viewBox="0 0 18 18"
+                                fill="none"
+                                :class="open ? 'rotate-180' : ''"
+                                class="transition-transform duration-150"
+                              >
+                                <path
+                                  d="M4.3125 7.21875L9 11.9063L13.6875 7.21875"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                            </button>
+
+                            <!-- Dropdown Menu -->
+                            <ul
+                              x-show="open"
+                              x-transition.origin.bottom.right
+                              x-cloak
+                              role="menu"
+                              class="absolute right-0 bottom-full mb-2 min-w-[220px] space-y-0.5 rounded-xl bg-white p-1.5 shadow-md dark:bg-gray-900"
+                            >
+                              <li>
+                                <button
+                                  @click="selected = 'Auto'; open = false"
+                                  :class="selected === 'Auto' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                  class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                  role="menuitem"
+                                >
+                                  <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="18"
+                                    height="18"
+                                    viewBox="0 0 18 18"
+                                    fill="none"
+                                  >
+                                    <path
+                                      d="M9.61054 2.0625L3.58887 10.5264H8.38943L8.38943 15.9375L14.4111 7.47361L9.61054 7.47361V2.0625Z"
+                                      stroke="currentColor"
+                                      stroke-width="1.5"
+                                      stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                    />
+                                  </svg>
+                                  Auto
+                                </button>
+                              </li>
+                              <li>
+                                <button
+                                  @click="selected = 'Nano Banana Pro'; open = false"
+                                  :class="selected === 'Nano Banana Pro' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                  class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                  role="menuitem"
+                                >
+                                  <img
+                                    src="./images/model/nanobanana.svg"
+                                    alt="nano banana"
+                                  />
+                                  Nano Banana Pro
+                                </button>
+                              </li>
+                              <li>
+                                <button
+                                  @click="selected = 'GPT 4.5 Image'; open = false"
+                                  :class="selected === 'GPT 4.5 Image' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                  class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                  role="menuitem"
+                                >
+                                  <img
+                                    src="./images/model/gpt-light.svg"
+                                    class="block dark:hidden"
+                                    alt="gpt light"
+                                  />
+                                  <img
+                                    src="./images/model/gpt-dark.svg"
+                                    class="hidden dark:block"
+                                    alt="gpt dark"
+                                  />
+                                  GPT 4.5 Image
+                                </button>
+                              </li>
+                              <li>
+                                <button
+                                  @click="selected = 'Seedream 5.0'; open = false"
+                                  :class="selected === 'Seedream 5.0' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                  class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                  role="menuitem"
+                                >
+                                  <img
+                                    src="./images/model/seedream.svg"
+                                    alt="seedream"
+                                  />
+                                  Seedream 5.0
+                                </button>
+                              </li>
+                              <li>
+                                <button
+                                  @click="selected = 'FLUX.2 Pro'; open = false"
+                                  :class="selected === 'FLUX.2 Pro' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                  class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                  role="menuitem"
+                                >
+                                  <img
+                                    src="./images/model/flux.svg"
+                                    class="block dark:hidden"
+                                    alt="flux"
+                                  />
+                                  <img
+                                    src="./images/model/flux-dark.svg"
+                                    class="hidden dark:block"
+                                    alt="flux"
+                                  />
+                                  FLUX.2 Pro
+                                </button>
+                              </li>
+                              <li>
+                                <button
+                                  @click="selected = 'Grok Imagine'; open = false"
+                                  :class="selected === 'Grok Imagine' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                  class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                  role="menuitem"
+                                >
+                                  <img
+                                    src="./images/model/grok-light.svg"
+                                    class="block dark:hidden"
+                                    alt="grok light"
+                                  />
+                                  <img
+                                    src="./images/model/grok-dark.svg"
+                                    class="hidden dark:block"
+                                    alt="grok dark"
+                                  />
+                                  Grok Imagine
+                                </button>
+                              </li>
+                              <li>
+                                <button
+                                  @click="selected = 'Ideogram'; open = false"
+                                  :class="selected === 'Ideogram' ? 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-white' : 'text-gray-700 dark:text-gray-400'"
+                                  class="flex w-full items-center gap-2 rounded-lg px-1.5 py-2 text-sm hover:bg-gray-100 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-white"
+                                  role="menuitem"
+                                >
+                                  <img
+                                    src="./images/model/ideogram.svg"
+                                    class="block dark:hidden"
+                                    alt="ideogram light"
+                                  />
+                                  <img
+                                    src="./images/model/ideogram-dark.svg"
+                                    class="hidden dark:block"
+                                    alt="ideogram dark"
+                                  />
+                                  Ideogram
+                                </button>
+                              </li>
+                            </ul>
+                          </div>
+                          <!-- Send Button -->
+                          <button
+                            class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-gray-900 text-white transition hover:bg-gray-800 dark:bg-white/90 dark:text-gray-800 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="20"
+                              height="20"
+                              viewBox="0 0 20 20"
+                              fill="none"
+                            >
+                              <path
+                                d="M9.99996 15.2087C6.7783 15.2087 4.16663 12.597 4.16663 9.37533M9.99996 15.2087C13.2216 15.2087 15.8333 12.597 15.8333 9.37533M9.99996 15.2087V17.7087M8.33329 17.7087H11.6666M9.99999 12.7087C8.15905 12.7087 6.66668 11.2163 6.66668 9.37535V5.6253C6.66668 3.78437 8.15905 2.29199 9.99999 2.29199C11.8409 2.29199 13.3333 3.78437 13.3333 5.6253V9.37535C13.3333 11.2163 11.8409 12.7087 9.99999 12.7087Z"
+                                stroke="currentColor"
+                                stroke-width="1.5"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <!-- Backdrop -->
+            <div
+              x-show="isSidebarOpen"
+              @click="isSidebarOpen = false"
+              x-transition.opacity
+              class="fixed inset-0 z-[99999] bg-black/50 xl:hidden dark:bg-black/80"
+            >
+              <div class="absolute top-4 right-[300px]">
+                <button
+                  class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-gray-800 transition hover:bg-gray-100 dark:bg-gray-800 dark:text-white/90 dark:hover:bg-white/3 hover:dark:text-white"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                  >
+                    <path
+                      d="M6.75104 17.249L17.249 6.75111M6.75104 6.75098L17.249 17.2489"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <aside
+              :class="isSidebarOpen ? 'flex fixed xl:static top-0 right-0 z-999999 h-screen bg-white dark:bg-gray-900' : 'hidden xl:flex'"
+              class="z-50 w-[280px] flex-col border-l border-gray-200 bg-white p-6 ease-in-out dark:border-gray-800 dark:bg-gray-900"
+            >
+              <button
+                class="bg-brand-500 hover:bg-brand-600 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-medium text-white transition"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 20 20"
+                  fill="none"
+                >
+                  <path
+                    d="M5 10.0002H15.0006M10.0002 5V15.0006"
+                    stroke="white"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                New Chat
+              </button>
+              <div class="mt-5">
+                <form>
+                  <div class="relative">
+                    <span
+                      class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2"
+                    >
+                      <svg
+                        class="fill-gray-500 dark:fill-gray-400"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <path
+                          fill-rule="evenodd"
+                          clip-rule="evenodd"
+                          d="M3.04199 9.37381C3.04199 5.87712 5.87735 3.04218 9.37533 3.04218C12.8733 3.04218 15.7087 5.87712 15.7087 9.37381C15.7087 12.8705 12.8733 15.7055 9.37533 15.7055C5.87735 15.7055 3.04199 12.8705 3.04199 9.37381ZM9.37533 1.54218C5.04926 1.54218 1.54199 5.04835 1.54199 9.37381C1.54199 13.6993 5.04926 17.2055 9.37533 17.2055C11.2676 17.2055 13.0032 16.5346 14.3572 15.4178L17.1773 18.2381C17.4702 18.531 17.945 18.5311 18.2379 18.2382C18.5308 17.9453 18.5309 17.4704 18.238 17.1775L15.4182 14.3575C16.5367 13.0035 17.2087 11.2671 17.2087 9.37381C17.2087 5.04835 13.7014 1.54218 9.37533 1.54218Z"
+                          fill=""
+                        />
+                      </svg>
+                    </span>
+                    <input
+                      type="text"
+                      placeholder="Search..."
+                      class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-11 w-full rounded-lg border border-gray-300 bg-transparent py-2.5 pr-3.5 pl-[42px] text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                    />
+                  </div>
+                </form>
+              </div>
+
+              <!-- Chat Items -->
+              <div
+                x-data="{ showMore: false }"
+                class="custom-scrollbar mt-6 h-full flex-1 space-y-3 overflow-y-auto text-sm"
+              >
+                <!-- Starred Section -->
+                <div>
+                  <p class="mb-3 pl-3 text-xs text-gray-400">Starred</p>
+                  <ul class="space-y-1">
+                    <!-- Chat List Item with Hover Menu -->
+                    <li
+                      x-data="{ open: false }"
+                      class="group relative rounded-full px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-950"
+                    >
+                      <div
+                        class="flex cursor-pointer items-center justify-between"
+                      >
+                        <a
+                          href="#"
+                          class="block truncate text-sm text-gray-700 dark:text-gray-400"
+                        >
+                          Design login form with input validation
+                        </a>
+
+                        <!-- 3-dot menu button -->
+                        <button
+                          @click="open = !open"
+                          class="invisible ml-2 rounded-full p-1 text-gray-700 group-hover:visible hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="18"
+                            height="18"
+                            viewBox="0 0 18 18"
+                            fill="none"
+                          >
+                            <path
+                              d="M4.5 9.00384L4.5 8.99634M13.5 9.00384V8.99634M9 9.00384V8.99634"
+                              stroke="currentColor"
+                              stroke-width="3"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+
+                      <!-- Dropdown menu -->
+                      <div
+                        x-show="open"
+                        @click.outside="open = false"
+                        class="shadow-theme-md absolute right-0 z-10 mt-1 w-44 rounded-lg bg-white p-1.5 dark:bg-gray-900"
+                        x-transition
+                      >
+                        <ul class="text-sm text-gray-700 dark:text-gray-400">
+                          <li>
+                            <button
+                              x-data="{ selected: 'Remove Starred' }"
+                              @click="selected = selected === 'Remove Starred' ? 'Add Starred' : 'Remove Starred'"
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                x-show="selected === 'Remove Starred'"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="17"
+                                height="16"
+                                viewBox="0 0 17 16"
+                                fill="none"
+                              >
+                                <path
+                                  d="M8.37827 0.75L10.7355 5.52634L16.0065 6.29226L12.1924 10.0101L13.0928 15.2598L8.37827 12.7812L3.66374 15.2598L4.56413 10.0101L0.75 6.29226L6.021 5.52634L8.37827 0.75Z"
+                                  fill="currentColor"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              <svg
+                                x-show="selected === 'Add Starred'"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M10.0013 2.3374L12.3586 7.11374L17.6296 7.87966L13.8154 11.5975L14.7158 16.8472L10.0013 14.3687L5.28679 16.8472L6.18718 11.5975L2.37305 7.87966L7.64405 7.11374L10.0013 2.3374Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              <span x-text="selected"></span>
+                            </button>
+                          </li>
+                          <li>
+                            <button
+                              @click="$dispatch('open-rename-modal'); open = false"
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M12.3861 5.08135L14.9182 7.61345M15.6437 3.59219L16.408 4.35652C16.8962 4.84468 16.8962 5.63613 16.408 6.12429L7.83547 14.6968C7.69039 14.8419 7.51182 14.9491 7.31554 15.0088L3.97461 16.0256L4.99141 12.6847C5.05115 12.4884 5.15829 12.3098 5.30337 12.1647L13.8759 3.59219C14.3641 3.10404 15.1555 3.10404 15.6437 3.59219Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              Rename
+                            </button>
+                          </li>
+                          <hr
+                            class="my-1 border-gray-200 dark:border-white/10"
+                          />
+                          <li>
+                            <button
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M4.37504 4.7915V16.4582C4.37504 17.1485 4.93468 17.7082 5.62504 17.7082H14.375C15.0654 17.7082 15.625 17.1485 15.625 16.4582V4.7915M3.33337 4.7915H16.6659M4.37504 13.2461V8.24609M15.625 13.2461V8.24609M8.33337 13.7498V8.74984M11.6667 13.7498V8.74984M12.708 4.7915V3.5415C12.708 2.85115 12.1483 2.2915 11.458 2.2915H8.5413C7.85094 2.2915 7.2913 2.85115 7.2913 3.5415V4.7915H12.708Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              Delete
+                            </button>
+                          </li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li
+                      x-data="{ open: false }"
+                      class="group relative rounded-full px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-950"
+                    >
+                      <div
+                        class="flex cursor-pointer items-center justify-between"
+                      >
+                        <a
+                          href="#"
+                          class="block truncate text-sm text-gray-700 dark:text-gray-400"
+                        >
+                          Design an error state modal
+                        </a>
+
+                        <!-- 3-dot menu button -->
+                        <button
+                          @click="open = !open"
+                          class="invisible ml-2 rounded-full p-1 text-gray-700 group-hover:visible hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="18"
+                            height="18"
+                            viewBox="0 0 18 18"
+                            fill="none"
+                          >
+                            <path
+                              d="M4.5 9.00384L4.5 8.99634M13.5 9.00384V8.99634M9 9.00384V8.99634"
+                              stroke="currentColor"
+                              stroke-width="3"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+
+                      <!-- Dropdown menu -->
+                      <div
+                        x-show="open"
+                        @click.outside="open = false"
+                        class="shadow-theme-md absolute right-0 z-10 mt-1 w-44 rounded-lg bg-white p-1.5 dark:bg-gray-900"
+                        x-transition
+                      >
+                        <ul class="text-sm text-gray-700 dark:text-gray-400">
+                          <li>
+                            <button
+                              x-data="{ selected: 'Remove Starred' }"
+                              @click="selected = selected === 'Remove Starred' ? 'Add Starred' : 'Remove Starred'"
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                x-show="selected === 'Remove Starred'"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="17"
+                                height="16"
+                                viewBox="0 0 17 16"
+                                fill="none"
+                              >
+                                <path
+                                  d="M8.37827 0.75L10.7355 5.52634L16.0065 6.29226L12.1924 10.0101L13.0928 15.2598L8.37827 12.7812L3.66374 15.2598L4.56413 10.0101L0.75 6.29226L6.021 5.52634L8.37827 0.75Z"
+                                  fill="currentColor"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              <svg
+                                x-show="selected === 'Add Starred'"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M10.0013 2.3374L12.3586 7.11374L17.6296 7.87966L13.8154 11.5975L14.7158 16.8472L10.0013 14.3687L5.28679 16.8472L6.18718 11.5975L2.37305 7.87966L7.64405 7.11374L10.0013 2.3374Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              <span x-text="selected"></span>
+                            </button>
+                          </li>
+                          <li>
+                            <button
+                              @click="$dispatch('open-rename-modal'); open = false"
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M12.3861 5.08135L14.9182 7.61345M15.6437 3.59219L16.408 4.35652C16.8962 4.84468 16.8962 5.63613 16.408 6.12429L7.83547 14.6968C7.69039 14.8419 7.51182 14.9491 7.31554 15.0088L3.97461 16.0256L4.99141 12.6847C5.05115 12.4884 5.15829 12.3098 5.30337 12.1647L13.8759 3.59219C14.3641 3.10404 15.1555 3.10404 15.6437 3.59219Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              Rename
+                            </button>
+                          </li>
+                          <hr
+                            class="my-1 border-gray-200 dark:border-white/10"
+                          />
+                          <li>
+                            <button
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M4.37504 4.7915V16.4582C4.37504 17.1485 4.93468 17.7082 5.62504 17.7082H14.375C15.0654 17.7082 15.625 17.1485 15.625 16.4582V4.7915M3.33337 4.7915H16.6659M4.37504 13.2461V8.24609M15.625 13.2461V8.24609M8.33337 13.7498V8.74984M11.6667 13.7498V8.74984M12.708 4.7915V3.5415C12.708 2.85115 12.1483 2.2915 11.458 2.2915H8.5413C7.85094 2.2915 7.2913 2.85115 7.2913 3.5415V4.7915H12.708Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              Delete
+                            </button>
+                          </li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li
+                      x-data="{ open: false }"
+                      class="group relative rounded-full px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-950"
+                    >
+                      <div
+                        class="flex cursor-pointer items-center justify-between"
+                      >
+                        <a
+                          href="#"
+                          class="block truncate text-sm text-gray-700 dark:text-gray-400"
+                        >
+                          Propose a dark theme color scheme
+                        </a>
+
+                        <!-- 3-dot menu button -->
+                        <button
+                          @click="open = !open"
+                          class="invisible ml-2 rounded-full p-1 text-gray-700 group-hover:visible hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="18"
+                            height="18"
+                            viewBox="0 0 18 18"
+                            fill="none"
+                          >
+                            <path
+                              d="M4.5 9.00384L4.5 8.99634M13.5 9.00384V8.99634M9 9.00384V8.99634"
+                              stroke="currentColor"
+                              stroke-width="3"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+
+                      <!-- Dropdown menu -->
+                      <div
+                        x-show="open"
+                        @click.outside="open = false"
+                        class="shadow-theme-md absolute right-0 z-10 mt-1 w-44 rounded-lg bg-white p-1.5 dark:bg-gray-900"
+                        x-transition
+                      >
+                        <ul class="text-sm text-gray-700 dark:text-gray-400">
+                          <li>
+                            <button
+                              x-data="{ selected: 'Remove Starred' }"
+                              @click="selected = selected === 'Remove Starred' ? 'Add Starred' : 'Remove Starred'"
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                x-show="selected === 'Remove Starred'"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="17"
+                                height="16"
+                                viewBox="0 0 17 16"
+                                fill="none"
+                              >
+                                <path
+                                  d="M8.37827 0.75L10.7355 5.52634L16.0065 6.29226L12.1924 10.0101L13.0928 15.2598L8.37827 12.7812L3.66374 15.2598L4.56413 10.0101L0.75 6.29226L6.021 5.52634L8.37827 0.75Z"
+                                  fill="currentColor"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              <svg
+                                x-show="selected === 'Add Starred'"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M10.0013 2.3374L12.3586 7.11374L17.6296 7.87966L13.8154 11.5975L14.7158 16.8472L10.0013 14.3687L5.28679 16.8472L6.18718 11.5975L2.37305 7.87966L7.64405 7.11374L10.0013 2.3374Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              <span x-text="selected"></span>
+                            </button>
+                          </li>
+                          <li>
+                            <button
+                              @click="$dispatch('open-rename-modal'); open = false"
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M12.3861 5.08135L14.9182 7.61345M15.6437 3.59219L16.408 4.35652C16.8962 4.84468 16.8962 5.63613 16.408 6.12429L7.83547 14.6968C7.69039 14.8419 7.51182 14.9491 7.31554 15.0088L3.97461 16.0256L4.99141 12.6847C5.05115 12.4884 5.15829 12.3098 5.30337 12.1647L13.8759 3.59219C14.3641 3.10404 15.1555 3.10404 15.6437 3.59219Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              Rename
+                            </button>
+                          </li>
+                          <hr
+                            class="my-1 border-gray-200 dark:border-white/10"
+                          />
+                          <li>
+                            <button
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M4.37504 4.7915V16.4582C4.37504 17.1485 4.93468 17.7082 5.62504 17.7082H14.375C15.0654 17.7082 15.625 17.1485 15.625 16.4582V4.7915M3.33337 4.7915H16.6659M4.37504 13.2461V8.24609M15.625 13.2461V8.24609M8.33337 13.7498V8.74984M11.6667 13.7498V8.74984M12.708 4.7915V3.5415C12.708 2.85115 12.1483 2.2915 11.458 2.2915H8.5413C7.85094 2.2915 7.2913 2.85115 7.2913 3.5415V4.7915H12.708Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              Delete
+                            </button>
+                          </li>
+                        </ul>
+                      </div>
+                    </li>
+
+                    <!-- Add more li items here as needed -->
+                  </ul>
+                </div>
+
+                <!-- Recent Section -->
+                <div class="relative">
+                  <p class="mb-3 pl-3 text-xs text-gray-400">Recent</p>
+                  <ul class="space-y-1">
+                    <!-- Chat List Item with Hover Menu -->
+                    <li
+                      x-data="{ open: false }"
+                      class="group relative rounded-full px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-950"
+                    >
+                      <div
+                        class="flex cursor-pointer items-center justify-between"
+                      >
+                        <a
+                          href="#"
+                          class="block truncate text-sm text-gray-700 dark:text-gray-400"
+                        >
+                          Address login page contrast issues
+                        </a>
+
+                        <!-- 3-dot menu button -->
+                        <button
+                          @click="open = !open"
+                          class="invisible ml-2 rounded-full p-1 text-gray-700 group-hover:visible hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="18"
+                            height="18"
+                            viewBox="0 0 18 18"
+                            fill="none"
+                          >
+                            <path
+                              d="M4.5 9.00384L4.5 8.99634M13.5 9.00384V8.99634M9 9.00384V8.99634"
+                              stroke="currentColor"
+                              stroke-width="3"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+
+                      <!-- Dropdown menu -->
+                      <div
+                        x-show="open"
+                        @click.outside="open = false"
+                        class="shadow-theme-md absolute right-0 z-10 mt-1 w-44 rounded-lg bg-white p-1.5 dark:bg-gray-900"
+                        x-transition
+                      >
+                        <ul class="text-sm text-gray-700 dark:text-gray-400">
+                          <li>
+                            <button
+                              x-data="{ selected: 'Add Starred' }"
+                              @click="selected = selected === 'Remove Starred' ? 'Add Starred' : 'Remove Starred'"
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                x-show="selected === 'Remove Starred'"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="17"
+                                height="16"
+                                viewBox="0 0 17 16"
+                                fill="none"
+                              >
+                                <path
+                                  d="M8.37827 0.75L10.7355 5.52634L16.0065 6.29226L12.1924 10.0101L13.0928 15.2598L8.37827 12.7812L3.66374 15.2598L4.56413 10.0101L0.75 6.29226L6.021 5.52634L8.37827 0.75Z"
+                                  fill="currentColor"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              <svg
+                                x-show="selected === 'Add Starred'"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M10.0013 2.3374L12.3586 7.11374L17.6296 7.87966L13.8154 11.5975L14.7158 16.8472L10.0013 14.3687L5.28679 16.8472L6.18718 11.5975L2.37305 7.87966L7.64405 7.11374L10.0013 2.3374Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              <span x-text="selected"></span>
+                            </button>
+                          </li>
+                          <li>
+                            <button
+                              @click="$dispatch('open-rename-modal'); open = false"
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M12.3861 5.08135L14.9182 7.61345M15.6437 3.59219L16.408 4.35652C16.8962 4.84468 16.8962 5.63613 16.408 6.12429L7.83547 14.6968C7.69039 14.8419 7.51182 14.9491 7.31554 15.0088L3.97461 16.0256L4.99141 12.6847C5.05115 12.4884 5.15829 12.3098 5.30337 12.1647L13.8759 3.59219C14.3641 3.10404 15.1555 3.10404 15.6437 3.59219Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              Rename
+                            </button>
+                          </li>
+                          <hr
+                            class="my-1 border-gray-200 dark:border-white/10"
+                          />
+                          <li>
+                            <button
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M4.37504 4.7915V16.4582C4.37504 17.1485 4.93468 17.7082 5.62504 17.7082H14.375C15.0654 17.7082 15.625 17.1485 15.625 16.4582V4.7915M3.33337 4.7915H16.6659M4.37504 13.2461V8.24609M15.625 13.2461V8.24609M8.33337 13.7498V8.74984M11.6667 13.7498V8.74984M12.708 4.7915V3.5415C12.708 2.85115 12.1483 2.2915 11.458 2.2915H8.5413C7.85094 2.2915 7.2913 2.85115 7.2913 3.5415V4.7915H12.708Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              Delete
+                            </button>
+                          </li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li
+                      x-data="{ open: false }"
+                      class="group relative rounded-full px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-950"
+                    >
+                      <div
+                        class="flex cursor-pointer items-center justify-between"
+                      >
+                        <a
+                          href="#"
+                          class="block truncate text-sm text-gray-700 dark:text-gray-400"
+                        >
+                          Animate an error state modal
+                        </a>
+
+                        <!-- 3-dot menu button -->
+                        <button
+                          @click="open = !open"
+                          class="invisible ml-2 rounded-full p-1 text-gray-700 group-hover:visible hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="18"
+                            height="18"
+                            viewBox="0 0 18 18"
+                            fill="none"
+                          >
+                            <path
+                              d="M4.5 9.00384L4.5 8.99634M13.5 9.00384V8.99634M9 9.00384V8.99634"
+                              stroke="currentColor"
+                              stroke-width="3"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+
+                      <!-- Dropdown menu -->
+                      <div
+                        x-show="open"
+                        @click.outside="open = false"
+                        class="shadow-theme-md absolute right-0 z-10 mt-1 w-44 rounded-lg bg-white p-1.5 dark:bg-gray-900"
+                        x-transition
+                      >
+                        <ul class="text-sm text-gray-700 dark:text-gray-400">
+                          <li>
+                            <button
+                              x-data="{ selected: 'Add Starred' }"
+                              @click="selected = selected === 'Remove Starred' ? 'Add Starred' : 'Remove Starred'"
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                x-show="selected === 'Remove Starred'"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="17"
+                                height="16"
+                                viewBox="0 0 17 16"
+                                fill="none"
+                              >
+                                <path
+                                  d="M8.37827 0.75L10.7355 5.52634L16.0065 6.29226L12.1924 10.0101L13.0928 15.2598L8.37827 12.7812L3.66374 15.2598L4.56413 10.0101L0.75 6.29226L6.021 5.52634L8.37827 0.75Z"
+                                  fill="currentColor"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              <svg
+                                x-show="selected === 'Add Starred'"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M10.0013 2.3374L12.3586 7.11374L17.6296 7.87966L13.8154 11.5975L14.7158 16.8472L10.0013 14.3687L5.28679 16.8472L6.18718 11.5975L2.37305 7.87966L7.64405 7.11374L10.0013 2.3374Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              <span x-text="selected"></span>
+                            </button>
+                          </li>
+                          <li>
+                            <button
+                              @click="$dispatch('open-rename-modal'); open = false"
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M12.3861 5.08135L14.9182 7.61345M15.6437 3.59219L16.408 4.35652C16.8962 4.84468 16.8962 5.63613 16.408 6.12429L7.83547 14.6968C7.69039 14.8419 7.51182 14.9491 7.31554 15.0088L3.97461 16.0256L4.99141 12.6847C5.05115 12.4884 5.15829 12.3098 5.30337 12.1647L13.8759 3.59219C14.3641 3.10404 15.1555 3.10404 15.6437 3.59219Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              Rename
+                            </button>
+                          </li>
+                          <hr
+                            class="my-1 border-gray-200 dark:border-white/10"
+                          />
+                          <li>
+                            <button
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M4.37504 4.7915V16.4582C4.37504 17.1485 4.93468 17.7082 5.62504 17.7082H14.375C15.0654 17.7082 15.625 17.1485 15.625 16.4582V4.7915M3.33337 4.7915H16.6659M4.37504 13.2461V8.24609M15.625 13.2461V8.24609M8.33337 13.7498V8.74984M11.6667 13.7498V8.74984M12.708 4.7915V3.5415C12.708 2.85115 12.1483 2.2915 11.458 2.2915H8.5413C7.85094 2.2915 7.2913 2.85115 7.2913 3.5415V4.7915H12.708Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              Delete
+                            </button>
+                          </li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li
+                      x-data="{ open: false }"
+                      class="group relative rounded-full px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-950"
+                    >
+                      <div
+                        class="flex cursor-pointer items-center justify-between"
+                      >
+                        <a
+                          href="#"
+                          class="block truncate text-sm text-gray-700 dark:text-gray-400"
+                        >
+                          Implement show/hide password feature
+                        </a>
+
+                        <!-- 3-dot menu button -->
+                        <button
+                          @click="open = !open"
+                          class="invisible ml-2 rounded-full p-1 text-gray-700 group-hover:visible hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="18"
+                            height="18"
+                            viewBox="0 0 18 18"
+                            fill="none"
+                          >
+                            <path
+                              d="M4.5 9.00384L4.5 8.99634M13.5 9.00384V8.99634M9 9.00384V8.99634"
+                              stroke="currentColor"
+                              stroke-width="3"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+
+                      <!-- Dropdown menu -->
+                      <!-- Dropdown menu -->
+                      <div
+                        x-show="open"
+                        @click.outside="open = false"
+                        class="shadow-theme-md absolute right-0 z-10 mt-1 w-44 rounded-lg bg-white p-1.5 dark:bg-gray-900"
+                        x-transition
+                      >
+                        <ul class="text-sm text-gray-700 dark:text-gray-400">
+                          <li>
+                            <button
+                              x-data="{ selected: 'Add Starred' }"
+                              @click="selected = selected === 'Remove Starred' ? 'Add Starred' : 'Remove Starred'"
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                x-show="selected === 'Remove Starred'"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="17"
+                                height="16"
+                                viewBox="0 0 17 16"
+                                fill="none"
+                              >
+                                <path
+                                  d="M8.37827 0.75L10.7355 5.52634L16.0065 6.29226L12.1924 10.0101L13.0928 15.2598L8.37827 12.7812L3.66374 15.2598L4.56413 10.0101L0.75 6.29226L6.021 5.52634L8.37827 0.75Z"
+                                  fill="currentColor"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              <svg
+                                x-show="selected === 'Add Starred'"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M10.0013 2.3374L12.3586 7.11374L17.6296 7.87966L13.8154 11.5975L14.7158 16.8472L10.0013 14.3687L5.28679 16.8472L6.18718 11.5975L2.37305 7.87966L7.64405 7.11374L10.0013 2.3374Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              <span x-text="selected"></span>
+                            </button>
+                          </li>
+                          <li>
+                            <button
+                              @click="$dispatch('open-rename-modal'); open = false"
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M12.3861 5.08135L14.9182 7.61345M15.6437 3.59219L16.408 4.35652C16.8962 4.84468 16.8962 5.63613 16.408 6.12429L7.83547 14.6968C7.69039 14.8419 7.51182 14.9491 7.31554 15.0088L3.97461 16.0256L4.99141 12.6847C5.05115 12.4884 5.15829 12.3098 5.30337 12.1647L13.8759 3.59219C14.3641 3.10404 15.1555 3.10404 15.6437 3.59219Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              Rename
+                            </button>
+                          </li>
+                          <hr
+                            class="my-1 border-gray-200 dark:border-white/10"
+                          />
+                          <li>
+                            <button
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M4.37504 4.7915V16.4582C4.37504 17.1485 4.93468 17.7082 5.62504 17.7082H14.375C15.0654 17.7082 15.625 17.1485 15.625 16.4582V4.7915M3.33337 4.7915H16.6659M4.37504 13.2461V8.24609M15.625 13.2461V8.24609M8.33337 13.7498V8.74984M11.6667 13.7498V8.74984M12.708 4.7915V3.5415C12.708 2.85115 12.1483 2.2915 11.458 2.2915H8.5413C7.85094 2.2915 7.2913 2.85115 7.2913 3.5415V4.7915H12.708Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              Delete
+                            </button>
+                          </li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li
+                      x-data="{ open: false }"
+                      class="group relative rounded-full px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-950"
+                    >
+                      <div
+                        class="flex cursor-pointer items-center justify-between"
+                      >
+                        <a
+                          href="#"
+                          class="block truncate text-sm text-gray-700 dark:text-gray-400"
+                        >
+                          Propose a dark theme color scheme
+                        </a>
+
+                        <!-- 3-dot menu button -->
+                        <button
+                          @click="open = !open"
+                          class="invisible ml-2 rounded-full p-1 text-gray-700 group-hover:visible hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="18"
+                            height="18"
+                            viewBox="0 0 18 18"
+                            fill="none"
+                          >
+                            <path
+                              d="M4.5 9.00384L4.5 8.99634M13.5 9.00384V8.99634M9 9.00384V8.99634"
+                              stroke="currentColor"
+                              stroke-width="3"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"
+                            />
+                          </svg>
+                        </button>
+                      </div>
+
+                      <!-- Dropdown menu -->
+                      <!-- Dropdown menu -->
+                      <div
+                        x-show="open"
+                        @click.outside="open = false"
+                        class="shadow-theme-md absolute right-0 z-10 mt-1 w-44 rounded-lg bg-white p-1.5 dark:bg-gray-900"
+                        x-transition
+                      >
+                        <ul class="text-sm text-gray-700 dark:text-gray-400">
+                          <li>
+                            <button
+                              x-data="{ selected: 'Add Starred' }"
+                              @click="selected = selected === 'Remove Starred' ? 'Add Starred' : 'Remove Starred'"
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                x-show="selected === 'Remove Starred'"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="17"
+                                height="16"
+                                viewBox="0 0 17 16"
+                                fill="none"
+                              >
+                                <path
+                                  d="M8.37827 0.75L10.7355 5.52634L16.0065 6.29226L12.1924 10.0101L13.0928 15.2598L8.37827 12.7812L3.66374 15.2598L4.56413 10.0101L0.75 6.29226L6.021 5.52634L8.37827 0.75Z"
+                                  fill="currentColor"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              <svg
+                                x-show="selected === 'Add Starred'"
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M10.0013 2.3374L12.3586 7.11374L17.6296 7.87966L13.8154 11.5975L14.7158 16.8472L10.0013 14.3687L5.28679 16.8472L6.18718 11.5975L2.37305 7.87966L7.64405 7.11374L10.0013 2.3374Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              <span x-text="selected"></span>
+                            </button>
+                          </li>
+                          <li>
+                            <button
+                              @click="$dispatch('open-rename-modal'); open = false"
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M12.3861 5.08135L14.9182 7.61345M15.6437 3.59219L16.408 4.35652C16.8962 4.84468 16.8962 5.63613 16.408 6.12429L7.83547 14.6968C7.69039 14.8419 7.51182 14.9491 7.31554 15.0088L3.97461 16.0256L4.99141 12.6847C5.05115 12.4884 5.15829 12.3098 5.30337 12.1647L13.8759 3.59219C14.3641 3.10404 15.1555 3.10404 15.6437 3.59219Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              Rename
+                            </button>
+                          </li>
+                          <hr
+                            class="my-1 border-gray-200 dark:border-white/10"
+                          />
+                          <li>
+                            <button
+                              class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                            >
+                              <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                width="20"
+                                height="20"
+                                viewBox="0 0 20 20"
+                                fill="none"
+                              >
+                                <path
+                                  d="M4.37504 4.7915V16.4582C4.37504 17.1485 4.93468 17.7082 5.62504 17.7082H14.375C15.0654 17.7082 15.625 17.1485 15.625 16.4582V4.7915M3.33337 4.7915H16.6659M4.37504 13.2461V8.24609M15.625 13.2461V8.24609M8.33337 13.7498V8.74984M11.6667 13.7498V8.74984M12.708 4.7915V3.5415C12.708 2.85115 12.1483 2.2915 11.458 2.2915H8.5413C7.85094 2.2915 7.2913 2.85115 7.2913 3.5415V4.7915H12.708Z"
+                                  stroke="currentColor"
+                                  stroke-width="1.5"
+                                  stroke-linecap="round"
+                                  stroke-linejoin="round"
+                                />
+                              </svg>
+                              Delete
+                            </button>
+                          </li>
+                        </ul>
+                      </div>
+                    </li>
+
+                    <!-- Add more li items here as needed -->
+                  </ul>
+                  <div
+                    :class="showMore ? 'hidden':'block'"
+                    class="pointer-events-none absolute bottom-0 left-0 z-10 h-8 w-full bg-gradient-to-t from-white to-transparent dark:from-gray-900"
+                  ></div>
+                </div>
+
+                <!-- Show More Content -->
+                <div x-show="showMore" class="pl-3">
+                  <div class="relative">
+                    <p class="mb-3 text-xs text-gray-400 uppercase">
+                      Last Week
+                    </p>
+                    <ul class="space-y-1">
+                      <!-- Chat List Item with Hover Menu -->
+                      <li
+                        x-data="{ open: false }"
+                        class="group relative rounded-full px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-950"
+                      >
+                        <div
+                          class="flex cursor-pointer items-center justify-between"
+                        >
+                          <a
+                            href="#"
+                            class="block truncate text-sm text-gray-700 dark:text-gray-400"
+                          >
+                            Improve login page accessi...
+                          </a>
+
+                          <!-- 3-dot menu button -->
+                          <button
+                            @click="open = !open"
+                            class="invisible ml-2 rounded-full p-1 text-gray-700 group-hover:visible hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400"
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="18"
+                              height="18"
+                              viewBox="0 0 18 18"
+                              fill="none"
+                            >
+                              <path
+                                d="M4.5 9.00384L4.5 8.99634M13.5 9.00384V8.99634M9 9.00384V8.99634"
+                                stroke="currentColor"
+                                stroke-width="3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+
+                        <!-- Dropdown menu -->
+                        <div
+                          x-show="open"
+                          @click.outside="open = false"
+                          class="shadow-theme-md absolute right-0 z-10 mt-1 w-44 rounded-lg bg-white p-1.5 dark:bg-gray-900"
+                          x-transition
+                        >
+                          <ul class="text-sm text-gray-700 dark:text-gray-400">
+                            <li>
+                              <button
+                                x-data="{ selected: 'Add Starred' }"
+                                @click="selected = selected === 'Remove Starred' ? 'Add Starred' : 'Remove Starred'"
+                                class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                              >
+                                <svg
+                                  x-show="selected === 'Remove Starred'"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  width="17"
+                                  height="16"
+                                  viewBox="0 0 17 16"
+                                  fill="none"
+                                >
+                                  <path
+                                    d="M8.37827 0.75L10.7355 5.52634L16.0065 6.29226L12.1924 10.0101L13.0928 15.2598L8.37827 12.7812L3.66374 15.2598L4.56413 10.0101L0.75 6.29226L6.021 5.52634L8.37827 0.75Z"
+                                    fill="currentColor"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                  />
+                                </svg>
+                                <svg
+                                  x-show="selected === 'Add Starred'"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  width="20"
+                                  height="20"
+                                  viewBox="0 0 20 20"
+                                  fill="none"
+                                >
+                                  <path
+                                    d="M10.0013 2.3374L12.3586 7.11374L17.6296 7.87966L13.8154 11.5975L14.7158 16.8472L10.0013 14.3687L5.28679 16.8472L6.18718 11.5975L2.37305 7.87966L7.64405 7.11374L10.0013 2.3374Z"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                  />
+                                </svg>
+                                <span x-text="selected"></span>
+                              </button>
+                            </li>
+                            <li>
+                              <button
+                                @click="$dispatch('open-rename-modal'); open = false"
+                                class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  width="20"
+                                  height="20"
+                                  viewBox="0 0 20 20"
+                                  fill="none"
+                                >
+                                  <path
+                                    d="M12.3861 5.08135L14.9182 7.61345M15.6437 3.59219L16.408 4.35652C16.8962 4.84468 16.8962 5.63613 16.408 6.12429L7.83547 14.6968C7.69039 14.8419 7.51182 14.9491 7.31554 15.0088L3.97461 16.0256L4.99141 12.6847C5.05115 12.4884 5.15829 12.3098 5.30337 12.1647L13.8759 3.59219C14.3641 3.10404 15.1555 3.10404 15.6437 3.59219Z"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                  />
+                                </svg>
+                                Rename
+                              </button>
+                            </li>
+                            <hr
+                              class="my-1 border-gray-200 dark:border-white/10"
+                            />
+                            <li>
+                              <button
+                                class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  width="20"
+                                  height="20"
+                                  viewBox="0 0 20 20"
+                                  fill="none"
+                                >
+                                  <path
+                                    d="M4.37504 4.7915V16.4582C4.37504 17.1485 4.93468 17.7082 5.62504 17.7082H14.375C15.0654 17.7082 15.625 17.1485 15.625 16.4582V4.7915M3.33337 4.7915H16.6659M4.37504 13.2461V8.24609M15.625 13.2461V8.24609M8.33337 13.7498V8.74984M11.6667 13.7498V8.74984M12.708 4.7915V3.5415C12.708 2.85115 12.1483 2.2915 11.458 2.2915H8.5413C7.85094 2.2915 7.2913 2.85115 7.2913 3.5415V4.7915H12.708Z"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                  />
+                                </svg>
+                                Delete
+                              </button>
+                            </li>
+                          </ul>
+                        </div>
+                      </li>
+                      <li
+                        x-data="{ open: false }"
+                        class="group relative rounded-full px-3 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-950"
+                      >
+                        <div
+                          class="flex cursor-pointer items-center justify-between"
+                        >
+                          <a
+                            href="#"
+                            class="block truncate text-sm text-gray-700 dark:text-gray-400"
+                          >
+                            Improve login page accessi...
+                          </a>
+
+                          <!-- 3-dot menu button -->
+                          <button
+                            @click="open = !open"
+                            class="invisible ml-2 rounded-full p-1 text-gray-700 group-hover:visible hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400"
+                          >
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="18"
+                              height="18"
+                              viewBox="0 0 18 18"
+                              fill="none"
+                            >
+                              <path
+                                d="M4.5 9.00384L4.5 8.99634M13.5 9.00384V8.99634M9 9.00384V8.99634"
+                                stroke="currentColor"
+                                stroke-width="3"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+
+                        <!-- Dropdown menu -->
+                        <div
+                          x-show="open"
+                          @click.outside="open = false"
+                          class="shadow-theme-md absolute right-0 z-10 mt-1 w-44 rounded-lg bg-white p-1.5 dark:bg-gray-900"
+                          x-transition
+                        >
+                          <ul class="text-sm text-gray-700 dark:text-gray-400">
+                            <li>
+                              <button
+                                x-data="{ selected: 'Add Starred' }"
+                                @click="selected = selected === 'Remove Starred' ? 'Add Starred' : 'Remove Starred'"
+                                class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                              >
+                                <svg
+                                  x-show="selected === 'Remove Starred'"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  width="17"
+                                  height="16"
+                                  viewBox="0 0 17 16"
+                                  fill="none"
+                                >
+                                  <path
+                                    d="M8.37827 0.75L10.7355 5.52634L16.0065 6.29226L12.1924 10.0101L13.0928 15.2598L8.37827 12.7812L3.66374 15.2598L4.56413 10.0101L0.75 6.29226L6.021 5.52634L8.37827 0.75Z"
+                                    fill="currentColor"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                  />
+                                </svg>
+                                <svg
+                                  x-show="selected === 'Add Starred'"
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  width="20"
+                                  height="20"
+                                  viewBox="0 0 20 20"
+                                  fill="none"
+                                >
+                                  <path
+                                    d="M10.0013 2.3374L12.3586 7.11374L17.6296 7.87966L13.8154 11.5975L14.7158 16.8472L10.0013 14.3687L5.28679 16.8472L6.18718 11.5975L2.37305 7.87966L7.64405 7.11374L10.0013 2.3374Z"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                  />
+                                </svg>
+                                <span x-text="selected"></span>
+                              </button>
+                            </li>
+                            <li>
+                              <button
+                                @click="$dispatch('open-rename-modal'); open = false"
+                                class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  width="20"
+                                  height="20"
+                                  viewBox="0 0 20 20"
+                                  fill="none"
+                                >
+                                  <path
+                                    d="M12.3861 5.08135L14.9182 7.61345M15.6437 3.59219L16.408 4.35652C16.8962 4.84468 16.8962 5.63613 16.408 6.12429L7.83547 14.6968C7.69039 14.8419 7.51182 14.9491 7.31554 15.0088L3.97461 16.0256L4.99141 12.6847C5.05115 12.4884 5.15829 12.3098 5.30337 12.1647L13.8759 3.59219C14.3641 3.10404 15.1555 3.10404 15.6437 3.59219Z"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                  />
+                                </svg>
+                                Rename
+                              </button>
+                            </li>
+                            <hr
+                              class="my-1 border-gray-200 dark:border-white/10"
+                            />
+                            <li>
+                              <button
+                                class="flex w-full items-center gap-2 rounded-lg bg-transparent px-1.5 py-2 text-gray-700 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-900 dark:hover:text-white/90"
+                              >
+                                <svg
+                                  xmlns="http://www.w3.org/2000/svg"
+                                  width="20"
+                                  height="20"
+                                  viewBox="0 0 20 20"
+                                  fill="none"
+                                >
+                                  <path
+                                    d="M4.37504 4.7915V16.4582C4.37504 17.1485 4.93468 17.7082 5.62504 17.7082H14.375C15.0654 17.7082 15.625 17.1485 15.625 16.4582V4.7915M3.33337 4.7915H16.6659M4.37504 13.2461V8.24609M15.625 13.2461V8.24609M8.33337 13.7498V8.74984M11.6667 13.7498V8.74984M12.708 4.7915V3.5415C12.708 2.85115 12.1483 2.2915 11.458 2.2915H8.5413C7.85094 2.2915 7.2913 2.85115 7.2913 3.5415V4.7915H12.708Z"
+                                    stroke="currentColor"
+                                    stroke-width="1.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                  />
+                                </svg>
+                                Delete
+                              </button>
+                            </li>
+                          </ul>
+                        </div>
+                      </li>
+
+                      <!-- Add more li items here as needed -->
+                    </ul>
+                  </div>
+                </div>
+
+                <!-- Show more toggle -->
+                <div class="mt-4 pl-3">
+                  <button
+                    x-on:click="showMore = !showMore"
+                    class="text-primary-500 flex w-full items-center justify-between text-xs font-medium text-gray-400"
+                  >
+                    <!-- Text on the left -->
+                    <span
+                      x-text="showMore ? 'Show less...' : 'Show more...'"
+                    ></span>
+
+                    <!-- Arrow icon on the right -->
+                    <svg
+                      :class="{ 'rotate-180': showMore }"
+                      class="ml-2"
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                    >
+                      <path
+                        d="M3.83331 6.41669L7.99998 10.5834L12.1666 6.41669"
+                        stroke="currentColor"
+                        stroke-width="1.2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </aside>
+          </div>
+          <!-- Content Area End -->
+        </main>
+        <!-- ===== Main Content End ===== -->
+      </div>
+      <!-- ===== Content Area End ===== -->
+    </div>
+    <!-- ===== Page Wrapper End ===== -->
+
+    <!-- Rename Chat Modal -->
+    <include src="./partials/ai-settings/rename-modal.html" />
+
+    <!-- Share Modal -->
+    <include src="./partials/ai-dashboard/share-modal.html"></include>
+  </body>
+</html>

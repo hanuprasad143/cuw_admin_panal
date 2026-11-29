@@ -1,0 +1,532 @@
+<div class="space-y-6" x-data="designResourcesHq()">
+  <!-- Messages -->
+  <template x-if="forbidden">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+    >
+      Headquarters only.
+      <a class="underline" :href="dashboardUrl">Go to your dashboard</a>
+    </div>
+  </template>
+  <template x-if="error">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+      x-text="error"
+    ></div>
+  </template>
+  <template x-if="flash">
+    <div
+      class="border-success-200 bg-success-50 text-success-600 rounded-lg border px-4 py-3 text-sm"
+      x-text="flash"
+    ></div>
+  </template>
+
+  <div
+    class="rounded-2xl border border-gray-200 bg-white px-6 py-4 dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <p class="text-sm text-gray-500 dark:text-gray-400">
+      Signed in as <b class="text-gray-800 dark:text-white/90" x-text="me"></b>.
+      Requests arrive after the Co-Leader and County Leader approved them. Login
+      details are stored encrypted, are never shown again on this page, and only
+      the Social Media Handler who requested the resource can open them in the
+      app.
+    </p>
+  </div>
+
+  <!-- Tabs -->
+  <div
+    class="flex flex-wrap gap-2 rounded-2xl border border-gray-200 bg-white px-6 py-4 dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <template x-for="t in tabs" :key="t.key">
+      <button
+        type="button"
+        @click="setView(t.key)"
+        :class="view === t.key
+          ? 'bg-brand-500 border-brand-500 text-white'
+          : 'border-brand-500 text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10'"
+        class="rounded-full border px-4 py-1.5 text-sm font-medium transition"
+        x-text="t.key === 'pending' ? 'Awaiting you (' + pendingCount + ')' : t.label"
+      ></button>
+    </template>
+  </div>
+
+  <p x-show="loading" class="text-sm text-gray-500 dark:text-gray-400">
+    Loading requests...
+  </p>
+  <div
+    x-show="!loading && !forbidden && requests.length === 0"
+    class="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-400"
+    x-text="view === 'pending' ? 'No requests are waiting for Headquarters.' : 'Nothing here.'"
+  ></div>
+
+  <!-- Requests -->
+  <template x-for="r in requests" :key="r.id">
+    <div
+      class="rounded-2xl border bg-white p-5 dark:bg-white/[0.03]"
+      :class="r.status === 'pending_hq' ? 'border-brand-500' : 'border-gray-200 dark:border-gray-800'"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3
+            class="text-base font-semibold text-gray-800 dark:text-white/90"
+            x-text="r.name"
+          ></h3>
+          <p
+            class="text-sm text-gray-500 dark:text-gray-400"
+            x-text="'Requested by ' + r.requester + ' | ' + (r.county || '-') + ' | ' + r.date + (r.est_cost !== null ? ' | Est. cost: $' + money(r.est_cost) : '')"
+          ></p>
+        </div>
+        <span
+          class="text-theme-xs rounded-full px-2.5 py-0.5 font-medium"
+          :class="pillClass(r.pill)"
+          x-text="r.status_label"
+        ></span>
+      </div>
+
+      <p
+        class="mt-3 text-sm leading-relaxed whitespace-pre-wrap text-gray-800 dark:text-white/90"
+        x-text="r.reason"
+      ></p>
+
+      <p
+        x-show="r.co_note"
+        class="border-warning-500 bg-warning-50 text-warning-600 mt-2 rounded-md border-l-[3px] px-3 py-2 text-sm italic"
+        x-text="'Co-Leader: &quot;' + r.co_note + '&quot;'"
+      ></p>
+      <p
+        x-show="r.county_note"
+        class="border-warning-500 bg-warning-50 text-warning-600 mt-2 rounded-md border-l-[3px] px-3 py-2 text-sm italic"
+        x-text="'County Leader: &quot;' + r.county_note + '&quot;'"
+      ></p>
+      <p
+        x-show="r.hq_note"
+        class="border-warning-500 bg-warning-50 text-warning-600 mt-2 rounded-md border-l-[3px] px-3 py-2 text-sm italic"
+        x-text="'HQ: &quot;' + r.hq_note + '&quot;'"
+      ></p>
+
+      <!-- Active: credentials already sent -->
+      <template x-if="r.status === 'active'">
+        <div class="mt-3 flex flex-wrap items-center gap-3">
+          <p class="text-sm text-gray-500 dark:text-gray-400">
+            Credentials sent <span x-text="r.cred_sent_at"></span> (stored
+            encrypted, not displayed).
+          </p>
+          <button
+            type="button"
+            @click="toggleReplace(r.id)"
+            class="text-brand-500 text-sm font-medium underline"
+            x-text="replaceOpen[r.id] ? 'Cancel' : 'Replace the login details'"
+          ></button>
+        </div>
+      </template>
+
+      <!-- Credentials form: Approve (awaiting HQ) or Replace (active) -->
+      <template
+        x-if="r.status === 'pending_hq' || (r.status === 'active' && replaceOpen[r.id])"
+      >
+        <form
+          @submit.prevent="submitCreds(r)"
+          novalidate
+          autocomplete="off"
+          class="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-white/[0.02]"
+        >
+          <h4
+            class="text-sm font-semibold text-gray-800 dark:text-white/90"
+            x-text="r.status === 'pending_hq' ? 'Approve and send the login details' : 'Replace the login details'"
+          ></h4>
+          <p class="mb-3 text-xs text-gray-500 dark:text-gray-400">
+            Stored encrypted. Shown only to the Social Media Handler who
+            requested it. Never shown again on this page.
+          </p>
+
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <template x-for="f in credFields" :key="f.key">
+              <div :class="f.wide ? 'col-span-full' : ''">
+                <label
+                  class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                  x-text="f.label"
+                ></label>
+
+                <template x-if="f.key === 'notes'">
+                  <textarea
+                    rows="2"
+                    :maxlength="f.max"
+                    x-model="drafts[r.id][f.key]"
+                    autocomplete="off"
+                    class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 w-full resize-none rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                  ></textarea>
+                </template>
+
+                <template x-if="f.key === 'password'">
+                  <div class="relative">
+                    <input
+                      :type="showPw[r.id] ? 'text' : 'password'"
+                      :maxlength="f.max"
+                      x-model="drafts[r.id][f.key]"
+                      autocomplete="new-password"
+                      class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border border-gray-300 bg-transparent py-2.5 pr-11 pl-4 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                    />
+                    <button
+                      type="button"
+                      @click="showPw[r.id] = !showPw[r.id]"
+                      :aria-label="showPw[r.id] ? 'Hide password' : 'Show password'"
+                      class="absolute top-1/2 right-3 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:text-gray-400"
+                    >
+                      <svg
+                        x-show="!showPw[r.id]"
+                        viewBox="0 0 24 24"
+                        width="20"
+                        height="20"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path
+                          d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"
+                        />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                      <svg
+                        x-show="showPw[r.id]"
+                        viewBox="0 0 24 24"
+                        width="20"
+                        height="20"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path
+                          d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"
+                        />
+                        <line x1="1" y1="1" x2="23" y2="23" />
+                      </svg>
+                    </button>
+                  </div>
+                </template>
+
+                <template x-if="f.key !== 'notes' && f.key !== 'password'">
+                  <input
+                    type="text"
+                    :maxlength="f.max"
+                    :placeholder="f.placeholder || ''"
+                    x-model="drafts[r.id][f.key]"
+                    autocomplete="off"
+                    class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                  />
+                </template>
+              </div>
+            </template>
+
+            <div x-show="r.status === 'pending_hq'" class="col-span-full">
+              <label
+                class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+                >Note to the team (optional, visible to approvers)</label
+              >
+              <input
+                type="text"
+                maxlength="500"
+                x-model="drafts[r.id].note"
+                class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+              />
+            </div>
+          </div>
+
+          <p
+            x-show="credErrors[r.id]"
+            x-text="credErrors[r.id]"
+            class="text-error-500 mt-3 text-sm"
+          ></p>
+          <button
+            type="submit"
+            :disabled="busyKey === 'c' + r.id"
+            class="bg-success-500 hover:bg-success-600 mt-4 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+            x-text="busyKey === 'c' + r.id ? 'Saving...' : (r.status === 'pending_hq' ? 'Approve & send credentials' : 'Save new details')"
+          ></button>
+        </form>
+      </template>
+
+      <!-- Reject (awaiting HQ) -->
+      <template x-if="r.status === 'pending_hq'">
+        <form
+          @submit.prevent="reject(r)"
+          novalidate
+          class="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-white/[0.02]"
+        >
+          <h4 class="text-sm font-semibold text-gray-800 dark:text-white/90">
+            Reject
+          </h4>
+          <label
+            class="mt-3 mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+            >Reason (required)</label
+          >
+          <textarea
+            rows="2"
+            maxlength="1000"
+            x-model="rejectNotes[r.id]"
+            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 w-full resize-y rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+          ></textarea>
+          <p
+            x-show="rejectErrors[r.id]"
+            x-text="rejectErrors[r.id]"
+            class="text-error-500 mt-1 text-xs"
+          ></p>
+          <button
+            type="submit"
+            :disabled="busyKey === 'r' + r.id"
+            class="bg-error-500 hover:bg-error-600 mt-3 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+          >
+            Reject request
+          </button>
+        </form>
+      </template>
+    </div>
+  </template>
+</div>
+
+<script>
+  function designResourcesHq() {
+    // dev server (port other than 80): webpack proxy -> XAMPP
+    // hosted next to the PHP files: relative paths
+    const IS_DEV = window.location.port !== "" && window.location.port !== "80";
+    const API = IS_DEV
+      ? "/cuw-api/hq_design_resources_api.php"
+      : "../hq_design_resources_api.php";
+    const SIGNIN_PAGE = "signin.html";
+    const DASHBOARD_URL = IS_DEV
+      ? "https://cuftw.org/cuwapp/dashboard.php"
+      : "../dashboard.php";
+
+    const blankCreds = () => ({
+      login_url: "",
+      username: "",
+      password: "",
+      mobile: "",
+      notes: "",
+      note: "",
+    });
+
+    return {
+      me: "",
+      csrf: "",
+      requests: [],
+      pendingCount: 0,
+      tabs: [
+        { key: "pending", label: "Awaiting you" },
+        { key: "active", label: "Active" },
+        { key: "rejected", label: "Rejected" },
+        { key: "all", label: "All" },
+      ],
+      view: "pending",
+
+      credFields: [
+        {
+          key: "login_url",
+          label: "Website / login link",
+          max: 255,
+          placeholder: "https://www.canva.com/login",
+          wide: true,
+        },
+        { key: "username", label: "Username / email", max: 190 },
+        { key: "password", label: "Password", max: 190 },
+        { key: "mobile", label: "Mobile number (for OTP / contact)", max: 40 },
+        { key: "notes", label: "Other instructions", max: 1000, wide: true },
+      ],
+
+      drafts: {}, // credentials being typed, per request
+      showPw: {},
+      replaceOpen: {},
+      credErrors: {},
+      rejectNotes: {},
+      rejectErrors: {},
+      busyKey: null,
+
+      error: "",
+      flash: "",
+      forbidden: false,
+      loading: true,
+      dashboardUrl: DASHBOARD_URL,
+
+      init() {
+        this.load();
+      },
+
+      // ---- requests
+      async request(action, { query = {}, body = null } = {}) {
+        const qs = new URLSearchParams({ action, ...query });
+        const opts = {
+          credentials: "include",
+          headers: { "X-Requested-With": "XMLHttpRequest" },
+        };
+        if (body) {
+          opts.method = "POST";
+          opts.headers["Content-Type"] = "application/json";
+          opts.body = JSON.stringify({ csrf: this.csrf, ...body });
+        }
+        const response = await fetch(API + "?" + qs, opts);
+        const result = await response.json().catch(() => null);
+        return { status: response.status, result };
+      },
+
+      async load() {
+        this.loading = true;
+        try {
+          const { status, result } = await this.request("list", {
+            query: { view: this.view },
+          });
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return;
+          }
+          if (!result || !result.success) {
+            this.error =
+              (result && result.message) ||
+              "Could not load the requests. Check browser console (F12).";
+            return;
+          }
+          const d = result.data;
+          this.me = d.me;
+          this.csrf = d.csrf;
+          this.pendingCount = d.pending_count;
+
+          // fresh, empty forms for every request: nothing typed earlier (and no password) is kept
+          const drafts = {};
+          d.requests.forEach((r) => (drafts[r.id] = blankCreds()));
+          this.drafts = drafts;
+          this.showPw = {};
+          this.replaceOpen = {};
+          this.credErrors = {};
+          this.rejectNotes = {};
+          this.rejectErrors = {};
+          this.requests = d.requests;
+        } catch (e) {
+          console.error("DESIGN RESOURCES HQ LOAD ERROR:", e);
+          this.error =
+            "Unable to connect to server. Check browser console (F12).";
+        } finally {
+          this.loading = false;
+        }
+      },
+
+      setView(key) {
+        if (this.view === key) return;
+        this.view = key;
+        this.load();
+      },
+
+      // ---- display helpers
+      pillClass(pill) {
+        if (pill === "g")
+          return "bg-success-50 text-success-600 dark:bg-success-500/15";
+        if (pill === "r")
+          return "bg-error-50 text-error-600 dark:bg-error-500/15";
+        return "bg-warning-50 text-warning-600 dark:bg-warning-500/15";
+      },
+      money(v) {
+        return Number(v || 0).toLocaleString(undefined, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+      },
+
+      toggleReplace(id) {
+        const open = !this.replaceOpen[id];
+        this.replaceOpen[id] = open;
+        if (!open) {
+          this.drafts[id] = blankCreds(); // closing the form discards what was typed
+          this.showPw[id] = false;
+          this.credErrors[id] = "";
+        }
+      },
+
+      // Runs one change. Returns the message on success, otherwise calls setError and returns null.
+      async act(key, action, body, setError) {
+        this.busyKey = key;
+        try {
+          const { status, result } = await this.request(action, { body });
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return null;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return null;
+          }
+          if (!result || !result.success) {
+            setError(
+              (result && result.message) ||
+                "Something went wrong. Please try again",
+            );
+            return null;
+          }
+          return result.message;
+        } catch (e) {
+          console.error("DESIGN RESOURCES HQ ERROR:", e);
+          setError("Unable to connect to server.");
+          return null;
+        } finally {
+          this.busyKey = null;
+        }
+      },
+
+      async done(msg) {
+        this.flash = msg;
+        this.error = "";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        setTimeout(() => (this.flash = ""), 6000);
+        await this.load(); // also wipes every credentials form
+      },
+
+      // ---- approve / replace credentials
+      async submitCreds(r) {
+        const d = this.drafts[r.id];
+        this.credErrors[r.id] = "";
+        if (!d.username.trim() && !d.password.trim() && !d.mobile.trim()) {
+          this.credErrors[r.id] =
+            "Enter at least a username, password or mobile number to send";
+          return;
+        }
+        const body = {
+          id: r.id,
+          login_url: d.login_url,
+          username: d.username,
+          password: d.password,
+          mobile: d.mobile,
+          notes: d.notes,
+        };
+        if (r.status === "pending_hq") body.note = d.note;
+        const msg = await this.act(
+          "c" + r.id,
+          r.status === "pending_hq" ? "hq_approve" : "update_credentials",
+          body,
+          (m) => (this.credErrors[r.id] = m),
+        );
+        if (msg) await this.done(msg);
+      },
+
+      // ---- reject
+      async reject(r) {
+        const note = (this.rejectNotes[r.id] || "").trim();
+        this.rejectErrors[r.id] = "";
+        if (note === "") {
+          this.rejectErrors[r.id] = "Please write a reason before rejecting";
+          return;
+        }
+        const msg = await this.act(
+          "r" + r.id,
+          "hq_reject",
+          { id: r.id, note },
+          (m) => (this.rejectErrors[r.id] = m),
+        );
+        if (msg) await this.done(msg);
+      },
+    };
+  }
+</script>

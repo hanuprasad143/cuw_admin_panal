@@ -1,0 +1,422 @@
+<div class="space-y-6" x-data="socialPostsHq()">
+  <!-- Messages -->
+  <template x-if="forbidden">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+    >
+      Headquarters only.
+      <a class="underline" :href="dashboardUrl">Go to your dashboard</a>
+    </div>
+  </template>
+  <template x-if="error">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+      x-text="error"
+    ></div>
+  </template>
+  <template x-if="flash">
+    <div
+      class="border-success-200 bg-success-50 text-success-600 rounded-lg border px-4 py-3 text-sm"
+      x-text="flash"
+    ></div>
+  </template>
+
+  <div
+    class="rounded-2xl border border-gray-200 bg-white px-6 py-4 dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <p class="text-sm text-gray-500 dark:text-gray-400">
+      Signed in as <b class="text-gray-800 dark:text-white/90" x-text="me"></b>.
+      Posts reach you after the Co-Leader and County Leader approved them.
+    </p>
+  </div>
+
+  <!-- Tabs + county filter -->
+  <div
+    class="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white px-6 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <div class="flex flex-wrap gap-2">
+      <template x-for="t in tabs" :key="t.key">
+        <button
+          type="button"
+          @click="setView(t.key)"
+          :class="view === t.key
+            ? 'bg-brand-500 border-brand-500 text-white'
+            : 'border-brand-500 text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10'"
+          class="rounded-full border px-4 py-1.5 text-sm font-medium transition"
+          x-text="t.key === 'pending' ? 'Awaiting you (' + pendingCount + ')' : t.label"
+        ></button>
+      </template>
+    </div>
+    <div class="relative z-20 bg-transparent sm:w-64">
+      <select
+        x-model.number="countyFilter"
+        @change="load()"
+        class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full appearance-none rounded-lg border border-gray-300 bg-transparent bg-none px-4 py-2.5 pr-11 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+      >
+        <option
+          :value="0"
+          class="text-gray-700 dark:bg-gray-900 dark:text-gray-400"
+        >
+          All counties
+        </option>
+        <template x-for="c in counties" :key="c.id">
+          <option
+            :value="c.id"
+            x-text="c.name"
+            class="text-gray-700 dark:bg-gray-900 dark:text-gray-400"
+          ></option>
+        </template>
+      </select>
+      <span
+        class="pointer-events-none absolute top-1/2 right-4 z-30 -translate-y-1/2 text-gray-700 dark:text-gray-400"
+      >
+        <svg
+          class="stroke-current"
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396"
+            stroke=""
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </span>
+    </div>
+  </div>
+
+  <p x-show="loading" class="text-sm text-gray-500 dark:text-gray-400">
+    Loading posts...
+  </p>
+  <div
+    x-show="!loading && !forbidden && posts.length === 0"
+    class="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-400"
+    x-text="view === 'pending' ? 'Nothing is waiting for Headquarters.' : 'No posts found.'"
+  ></div>
+
+  <!-- Posts -->
+  <template x-for="p in posts" :key="p.id">
+    <div
+      class="rounded-2xl border bg-white p-5 dark:bg-white/[0.03]"
+      :class="(p.await_post || p.await_edit) ? 'border-brand-500' : 'border-gray-200 dark:border-gray-800'"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3
+            class="text-base font-semibold text-gray-800 dark:text-white/90"
+            x-text="p.title"
+          ></h3>
+          <p
+            class="text-sm text-gray-500 dark:text-gray-400"
+            x-text="'By ' + p.author + ' | ' + (p.county || '-') + ' | ' + p.date"
+          ></p>
+        </div>
+        <span
+          class="text-theme-xs rounded-full px-2.5 py-0.5 font-medium"
+          :class="pillClass(p.pill)"
+          x-text="p.status_label"
+        ></span>
+      </div>
+
+      <p
+        class="mt-3 text-sm leading-relaxed whitespace-pre-wrap text-gray-800 dark:text-white/90"
+        x-text="p.content"
+      ></p>
+
+      <template x-if="p.media_url && p.media_type === 'image'">
+        <img
+          :src="mediaUrl(p.media_url)"
+          alt=""
+          class="mt-3 max-h-64 max-w-full rounded-lg"
+        />
+      </template>
+      <template x-if="p.media_url && p.media_type === 'video'">
+        <video
+          :src="mediaUrl(p.media_url)"
+          controls
+          class="mt-3 max-h-64 max-w-full rounded-lg"
+        ></video>
+      </template>
+
+      <p
+        x-show="p.platforms.length"
+        class="mt-2 text-sm text-gray-500 dark:text-gray-400"
+        x-text="'Platforms: ' + p.platforms.join(', ')"
+      ></p>
+      <p
+        x-show="p.scheduled_at"
+        class="mt-1 text-sm text-gray-500 dark:text-gray-400"
+        x-text="'Scheduled: ' + p.scheduled_at"
+      ></p>
+
+      <!-- Approval steps -->
+      <div class="mt-3 flex flex-wrap gap-2 text-xs">
+        <span
+          class="border-brand-100 bg-brand-50 text-brand-600 dark:border-brand-500/20 dark:bg-brand-500/10 rounded-lg border px-2.5 py-1"
+          x-text="'Co-Leader: ' + p.step_co"
+        ></span>
+        <span
+          class="border-brand-100 bg-brand-50 text-brand-600 dark:border-brand-500/20 dark:bg-brand-500/10 rounded-lg border px-2.5 py-1"
+          x-text="'County Leader: ' + p.step_county"
+        ></span>
+        <span
+          class="border-brand-100 bg-brand-50 text-brand-600 dark:border-brand-500/20 dark:bg-brand-500/10 rounded-lg border px-2.5 py-1"
+          x-text="'HQ: ' + p.step_hq"
+        ></span>
+      </div>
+
+      <p
+        x-show="p.co_note"
+        class="border-warning-500 bg-warning-50 text-warning-600 mt-2 rounded-md border-l-[3px] px-3 py-2 text-sm italic"
+        x-text="'Co-Leader: &quot;' + p.co_note + '&quot;'"
+      ></p>
+      <p
+        x-show="p.county_note"
+        class="border-warning-500 bg-warning-50 text-warning-600 mt-2 rounded-md border-l-[3px] px-3 py-2 text-sm italic"
+        x-text="'County Leader: &quot;' + p.county_note + '&quot;'"
+      ></p>
+      <p
+        x-show="p.hq_note"
+        class="border-warning-500 bg-warning-50 text-warning-600 mt-2 rounded-md border-l-[3px] px-3 py-2 text-sm italic"
+        x-text="'HQ: &quot;' + p.hq_note + '&quot;'"
+      ></p>
+      <p
+        x-show="p.await_edit"
+        class="border-brand-500 bg-brand-50 text-brand-600 mt-2 rounded-md border-l-[3px] px-3 py-2 text-sm italic"
+        x-text="'Edit request from the handler: &quot;' + (p.edit_reason || '') + '&quot;'"
+      ></p>
+
+      <!-- Decision -->
+      <div x-show="p.await_post || p.await_edit" class="mt-4">
+        <label
+          class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+          >Note (required to reject)</label
+        >
+        <textarea
+          rows="2"
+          maxlength="1000"
+          x-model="drafts[p.id]"
+          placeholder="Write a note..."
+          class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 w-full resize-y rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+        ></textarea>
+        <p
+          x-show="cardErrors[p.id]"
+          x-text="cardErrors[p.id]"
+          class="text-error-500 mt-1 text-xs"
+        ></p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <template x-if="p.await_post">
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                @click="decide(p, 'hq_approve')"
+                :disabled="busyId === p.id"
+                class="bg-success-500 hover:bg-success-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+              >
+                Approve
+              </button>
+              <button
+                type="button"
+                @click="decide(p, 'hq_reject')"
+                :disabled="busyId === p.id"
+                class="bg-error-500 hover:bg-error-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+              >
+                Reject
+              </button>
+            </div>
+          </template>
+          <template x-if="!p.await_post && p.await_edit">
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                @click="decide(p, 'edit_approve')"
+                :disabled="busyId === p.id"
+                class="bg-success-500 hover:bg-success-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+              >
+                Allow edit
+              </button>
+              <button
+                type="button"
+                @click="decide(p, 'edit_reject')"
+                :disabled="busyId === p.id"
+                class="bg-error-500 hover:bg-error-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+              >
+                Deny edit
+              </button>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>
+
+<script>
+  function socialPostsHq() {
+    // dev server (port other than 80): webpack proxy -> XAMPP
+    // hosted next to the PHP files: relative paths
+    const IS_DEV = window.location.port !== "" && window.location.port !== "80";
+    const API = IS_DEV
+      ? "/cuw-api/social_posts_hq_api.php"
+      : "../social_posts_hq_api.php";
+    // post images / videos are saved by PHP, so they are served by XAMPP, not by the dev server
+    const CUW_BASE_URL = "https://cuftw.org/cuwapp";
+    const FILE_BASE = IS_DEV ? "https://cuftw.org/cuwapp/" : "../";
+    const SIGNIN_PAGE = "signin.html";
+    const DASHBOARD_URL = IS_DEV
+      ? "https://cuftw.org/cuwapp/dashboard.php"
+      : "../dashboard.php";
+
+    return {
+      me: "",
+      csrf: "",
+      counties: [],
+      posts: [],
+      pendingCount: 0,
+      tabs: [
+        { key: "pending", label: "Awaiting you" },
+        { key: "decided", label: "Decided" },
+        { key: "all", label: "All" },
+      ],
+      view: "pending",
+      countyFilter: 0,
+
+      drafts: {}, // the note typed in each post
+      cardErrors: {},
+      busyId: null,
+
+      error: "",
+      flash: "",
+      forbidden: false,
+      loading: true,
+      dashboardUrl: DASHBOARD_URL,
+
+      init() {
+        this.load();
+      },
+
+      // ---- requests
+      async request(action, { query = {}, body = null } = {}) {
+        const qs = new URLSearchParams({ action, ...query });
+        const opts = {
+          credentials: "include",
+          headers: { "X-Requested-With": "XMLHttpRequest" },
+        };
+        if (body) {
+          opts.method = "POST";
+          opts.headers["Content-Type"] = "application/json";
+          opts.body = JSON.stringify({ csrf: this.csrf, ...body });
+        }
+        const response = await fetch(API + "?" + qs, opts);
+        const result = await response.json().catch(() => null);
+        return { status: response.status, result };
+      },
+
+      async load() {
+        this.loading = true;
+        try {
+          const { status, result } = await this.request("list", {
+            query: { view: this.view, county_id: this.countyFilter },
+          });
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return;
+          }
+          if (!result || !result.success) {
+            this.error =
+              (result && result.message) ||
+              "Could not load the posts. Check browser console (F12).";
+            return;
+          }
+          const d = result.data;
+          this.me = d.me;
+          this.csrf = d.csrf;
+          this.counties = d.counties;
+          this.posts = d.posts;
+          this.pendingCount = d.pending_count;
+          this.cardErrors = {};
+        } catch (e) {
+          console.error("SOCIAL POSTS HQ LOAD ERROR:", e);
+          this.error =
+            "Unable to connect to server. Check browser console (F12).";
+        } finally {
+          this.loading = false;
+        }
+      },
+
+      setView(key) {
+        if (this.view === key) return;
+        this.view = key;
+        this.load();
+      },
+
+      // ---- display helpers
+      pillClass(pill) {
+        if (pill === "g")
+          return "bg-success-50 text-success-600 dark:bg-success-500/15";
+        if (pill === "r")
+          return "bg-error-50 text-error-600 dark:bg-error-500/15";
+        return "bg-warning-50 text-warning-600 dark:bg-warning-500/15";
+      },
+      mediaUrl(path) {
+        path = String(path || "");
+        if (/^(https?:)?\/\//i.test(path)) return path;
+        if (path.startsWith("/")) return IS_DEV ? CUW_BASE_URL + path : path;
+        return FILE_BASE + path;
+      },
+
+      // ---- decisions
+      async decide(p, action) {
+        const note = (this.drafts[p.id] || "").trim();
+        this.cardErrors[p.id] = "";
+        if (
+          (action === "hq_reject" || action === "edit_reject") &&
+          note === ""
+        ) {
+          this.cardErrors[p.id] = "Please write a reason before rejecting";
+          return;
+        }
+        this.busyId = p.id;
+        try {
+          const { status, result } = await this.request(action, {
+            body: { id: p.id, note },
+          });
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return;
+          }
+          if (!result || !result.success) {
+            this.cardErrors[p.id] =
+              (result && result.message) ||
+              "Something went wrong. Please try again";
+            return;
+          }
+          delete this.drafts[p.id];
+          this.flash = result.message;
+          this.error = "";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          setTimeout(() => (this.flash = ""), 6000);
+          await this.load();
+        } catch (e) {
+          console.error("SOCIAL POSTS HQ ERROR:", e);
+          this.cardErrors[p.id] = "Unable to connect to server.";
+        } finally {
+          this.busyId = null;
+        }
+      },
+    };
+  }
+</script>

@@ -1,0 +1,584 @@
+<div class="space-y-6" x-data="suggestionSettings()">
+  <!-- Messages -->
+  <template x-if="forbidden">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+    >
+      Headquarters (Super Admin) only.
+      <a class="underline" :href="dashboardUrl">Go to your dashboard</a>
+    </div>
+  </template>
+  <template x-if="error">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+      x-text="error"
+    ></div>
+  </template>
+  <template x-if="flash">
+    <div
+      class="border-success-200 bg-success-50 text-success-600 rounded-lg border px-4 py-3 text-sm"
+      x-text="flash"
+    ></div>
+  </template>
+
+  <!-- Intro -->
+  <div
+    class="flex flex-col justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-6 py-4 sm:flex-row sm:items-center dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <p class="text-sm text-gray-500 dark:text-gray-400">
+      The categories and the FAQ that every user sees in the app come from this
+      page.
+    </p>
+    <a
+      :href="suggestionsUrl"
+      class="shadow-theme-xs inline-flex items-center justify-center rounded-lg bg-white px-4 py-2.5 text-sm font-medium whitespace-nowrap text-gray-700 ring-1 ring-gray-300 transition hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
+    >
+      Back to the suggestions
+    </a>
+  </div>
+
+  <!-- ================= CATEGORIES ================= -->
+  <div
+    class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+      <h2 class="text-lg font-medium text-gray-800 dark:text-white">
+        Categories
+      </h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400">
+        Shown in the suggestion dropdown. The number sets the order.
+      </p>
+    </div>
+    <div class="space-y-4 p-4 sm:p-6">
+      <!-- Add category -->
+      <form
+        @submit.prevent="addCategory()"
+        novalidate
+        class="border-brand-500/40 rounded-xl border border-dashed p-4"
+      >
+        <div class="flex flex-col gap-3 md:flex-row md:items-start">
+          <div class="flex-1">
+            <input
+              type="text"
+              maxlength="100"
+              x-model="newCat.name"
+              placeholder="New category name"
+              :class="catAddError ? 'border-error-500' : 'border-gray-300 dark:border-gray-700'"
+              class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border bg-transparent px-4 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+            />
+            <p
+              x-show="catAddError"
+              x-text="catAddError"
+              class="text-error-500 mt-1 text-xs"
+            ></p>
+          </div>
+          <input
+            type="number"
+            x-model="newCat.sort_order"
+            title="Order in the dropdown"
+            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:ring-3 focus:outline-hidden md:w-24 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+          />
+          <button
+            type="submit"
+            :disabled="busyKey === 'cat-add'"
+            class="bg-brand-500 shadow-theme-xs hover:bg-brand-600 inline-flex h-11 items-center justify-center rounded-lg px-4 text-sm font-medium whitespace-nowrap text-white transition disabled:opacity-60"
+            x-text="busyKey === 'cat-add' ? 'Adding...' : 'Add category'"
+          ></button>
+        </div>
+      </form>
+
+      <p x-show="loading" class="text-sm text-gray-500 dark:text-gray-400">
+        Loading...
+      </p>
+      <p
+        x-show="!loading && !forbidden && categories.length === 0"
+        class="text-sm text-gray-500 dark:text-gray-400"
+      >
+        No categories yet.
+      </p>
+
+      <!-- Category rows -->
+      <template x-for="c in categories" :key="c.id">
+        <div class="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+          <div class="flex flex-col gap-3 md:flex-row md:items-center">
+            <input
+              type="text"
+              maxlength="100"
+              x-model="c.name"
+              class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full flex-1 rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+            />
+            <input
+              type="number"
+              x-model="c.sort_order"
+              title="Order in the dropdown"
+              class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:ring-3 focus:outline-hidden md:w-24 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+            />
+            <label
+              class="flex cursor-pointer items-center gap-2 text-sm whitespace-nowrap text-gray-700 dark:text-gray-400"
+            >
+              <input
+                type="checkbox"
+                x-model="c.is_active"
+                class="accent-brand-500 h-4 w-4"
+              />
+              Shown in the app
+            </label>
+            <div class="flex gap-2">
+              <button
+                type="button"
+                @click="saveCategory(c)"
+                :disabled="busyKey === 'cat-' + c.id"
+                class="bg-brand-500 hover:bg-brand-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                @click="askDelete('cat', c)"
+                class="bg-error-500 hover:bg-error-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+          <p
+            class="mt-2 text-xs text-gray-500 dark:text-gray-400"
+            x-text="c.used_count + ' suggestion(s) use it'"
+          ></p>
+          <p
+            x-show="rowErrors['cat-' + c.id]"
+            x-text="rowErrors['cat-' + c.id]"
+            class="text-error-500 mt-1 text-xs"
+          ></p>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <!-- ================= FAQ ================= -->
+  <div
+    class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+      <h2 class="text-lg font-medium text-gray-800 dark:text-white">
+        Frequently Asked Questions
+      </h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400">
+        The app shows exactly what is saved here. The number sets the order.
+      </p>
+    </div>
+    <div class="space-y-4 p-4 sm:p-6">
+      <!-- Add question -->
+      <form
+        @submit.prevent="addFaq()"
+        novalidate
+        class="border-brand-500/40 space-y-3 rounded-xl border border-dashed p-4"
+      >
+        <div>
+          <input
+            type="text"
+            maxlength="255"
+            x-model="newFaq.question"
+            placeholder="New question"
+            :class="faqAddErrors.question ? 'border-error-500' : 'border-gray-300 dark:border-gray-700'"
+            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border bg-transparent px-4 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+          />
+          <p
+            x-show="faqAddErrors.question"
+            x-text="faqAddErrors.question"
+            class="text-error-500 mt-1 text-xs"
+          ></p>
+        </div>
+        <div>
+          <textarea
+            rows="3"
+            maxlength="5000"
+            x-model="newFaq.answer"
+            placeholder="Answer"
+            :class="faqAddErrors.answer ? 'border-error-500' : 'border-gray-300 dark:border-gray-700'"
+            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 w-full resize-y rounded-lg border bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+          ></textarea>
+          <p
+            x-show="faqAddErrors.answer"
+            x-text="faqAddErrors.answer"
+            class="text-error-500 mt-1 text-xs"
+          ></p>
+        </div>
+        <div class="flex items-center gap-3">
+          <input
+            type="number"
+            x-model="newFaq.sort_order"
+            title="Order in the app"
+            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-24 rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+          />
+          <button
+            type="submit"
+            :disabled="busyKey === 'faq-add'"
+            class="bg-brand-500 shadow-theme-xs hover:bg-brand-600 inline-flex h-11 items-center justify-center rounded-lg px-4 text-sm font-medium text-white transition disabled:opacity-60"
+            x-text="busyKey === 'faq-add' ? 'Adding...' : 'Add question'"
+          ></button>
+        </div>
+      </form>
+
+      <p
+        x-show="!loading && !forbidden && faqs.length === 0"
+        class="text-sm text-gray-500 dark:text-gray-400"
+      >
+        No questions yet.
+      </p>
+
+      <!-- FAQ rows -->
+      <template x-for="f in faqs" :key="f.id">
+        <div
+          class="space-y-3 rounded-xl border border-gray-200 p-4 dark:border-gray-800"
+        >
+          <input
+            type="text"
+            maxlength="255"
+            x-model="f.question"
+            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+          />
+          <textarea
+            rows="4"
+            maxlength="5000"
+            x-model="f.answer"
+            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 w-full resize-y rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+          ></textarea>
+          <div class="flex flex-wrap items-center gap-3">
+            <input
+              type="number"
+              x-model="f.sort_order"
+              title="Order in the app"
+              class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-24 rounded-lg border border-gray-300 bg-transparent px-4 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+            />
+            <button
+              type="button"
+              @click="saveFaq(f)"
+              :disabled="busyKey === 'faq-' + f.id"
+              class="bg-brand-500 hover:bg-brand-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+            >
+              Save
+            </button>
+            <button
+              type="button"
+              @click="askDelete('faq', f)"
+              class="bg-error-500 hover:bg-error-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white"
+            >
+              Delete
+            </button>
+          </div>
+          <p
+            x-show="rowErrors['faq-' + f.id]"
+            x-text="rowErrors['faq-' + f.id]"
+            class="text-error-500 text-xs"
+          ></p>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <!-- Delete confirmation -->
+  <template x-if="del.open">
+    <div
+      class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 p-4"
+      @keydown.escape.window="del.open = false"
+    >
+      <div class="w-full max-w-md rounded-2xl bg-white p-6 dark:bg-gray-900">
+        <h4
+          class="text-lg font-semibold text-gray-800 dark:text-white/90"
+          x-text="del.type === 'cat' ? 'Delete category' : 'Delete question'"
+        ></h4>
+        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+          <span
+            x-text="del.type === 'cat'
+              ? 'Delete this category? Old suggestions keep its name.'
+              : 'Delete this question?'"
+          ></span>
+        </p>
+        <p
+          class="mt-2 text-sm font-medium text-gray-800 dark:text-white/90"
+          x-text="del.type === 'cat' ? del.item.name : del.item.question"
+        ></p>
+        <p
+          x-show="del.error"
+          x-text="del.error"
+          class="text-error-500 mt-3 text-sm"
+        ></p>
+        <div class="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            @click="del.open = false"
+            class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            @click="confirmDelete()"
+            :disabled="del.busy"
+            class="bg-error-500 hover:bg-error-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+            x-text="del.busy ? 'Deleting...' : 'Delete'"
+          ></button>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>
+
+<script>
+  function suggestionSettings() {
+    // dev server (port other than 80): webpack proxy -> XAMPP
+    // hosted next to the PHP files: relative paths
+    const IS_DEV = window.location.port !== "" && window.location.port !== "80";
+    const API = IS_DEV
+      ? "/cuw-api/suggestion_settings_api.php"
+      : "../suggestion_settings_api.php";
+    const SIGNIN_PAGE = "signin.html";
+    const DASHBOARD_URL = IS_DEV
+      ? "https://cuftw.org/cuwapp/dashboard.php"
+      : "../dashboard.php";
+
+    const int = (v) => {
+      const n = parseInt(v, 10);
+      return Number.isNaN(n) ? 0 : n;
+    };
+    const blankCat = () => ({ name: "", sort_order: 0 });
+    const blankFaq = () => ({ question: "", answer: "", sort_order: 0 });
+
+    return {
+      categories: [],
+      faqs: [],
+      newCat: blankCat(),
+      newFaq: blankFaq(),
+      catAddError: "",
+      faqAddErrors: {},
+      rowErrors: {},
+      busyKey: null,
+      del: { open: false, type: "", item: null, busy: false, error: "" },
+      error: "",
+      flash: "",
+      forbidden: false,
+      loading: true,
+      dashboardUrl: DASHBOARD_URL,
+      suggestionsUrl: "suggestions.html", // change to your suggestions page
+
+      init() {
+        this.load();
+      },
+
+      async api(action, body) {
+        const post = body !== undefined;
+        const response = await fetch(API + "?action=" + action, {
+          method: post ? "POST" : "GET",
+          credentials: "include",
+          headers: post
+            ? {
+                "Content-Type": "application/json",
+                "X-Requested-With": "XMLHttpRequest",
+              }
+            : { "X-Requested-With": "XMLHttpRequest" },
+          body: post ? JSON.stringify(body) : undefined,
+        });
+        const result = await response.json().catch(() => null);
+        return { status: response.status, result };
+      },
+
+      async load() {
+        this.loading = true;
+        try {
+          const { status, result } = await this.api("list");
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return;
+          }
+          if (!result || !result.success) {
+            this.error =
+              (result && result.message) ||
+              "Could not load settings. Check browser console (F12).";
+            return;
+          }
+          this.categories = result.data.categories;
+          this.faqs = result.data.faqs;
+          this.rowErrors = {};
+        } catch (e) {
+          console.error("SUGGESTION SETTINGS LOAD ERROR:", e);
+          this.error =
+            "Unable to connect to server. Check browser console (F12).";
+        } finally {
+          this.loading = false;
+        }
+      },
+
+      showFlash(msg) {
+        this.flash = msg;
+        this.error = "";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        setTimeout(() => (this.flash = ""), 6000);
+      },
+
+      // Runs one save/add/delete call. Returns the API message on success, else null.
+      async run(key, action, body, setError) {
+        this.busyKey = key;
+        try {
+          const { status, result } = await this.api(action, body);
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return null;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return null;
+          }
+          if (!result || !result.success) {
+            setError(
+              (result && result.message) || "Unable to save. Please try again.",
+            );
+            return null;
+          }
+          return result.message;
+        } catch (e) {
+          console.error("SUGGESTION SETTINGS ERROR:", e);
+          setError("Unable to connect to server.");
+          return null;
+        } finally {
+          this.busyKey = null;
+        }
+      },
+
+      // ---- categories
+      validCategoryName(name) {
+        const n = name.trim();
+        return n.length >= 2 && n.length <= 100;
+      },
+
+      async addCategory() {
+        this.catAddError = "";
+        if (!this.validCategoryName(this.newCat.name)) {
+          this.catAddError = "The category name must have 2 to 100 characters.";
+          return;
+        }
+        const msg = await this.run(
+          "cat-add",
+          "cat_add",
+          { name: this.newCat.name, sort_order: int(this.newCat.sort_order) },
+          (m) => (this.catAddError = m),
+        );
+        if (msg) {
+          this.newCat = blankCat();
+          this.showFlash(msg);
+          await this.load();
+        }
+      },
+
+      async saveCategory(c) {
+        const key = "cat-" + c.id;
+        this.rowErrors[key] = "";
+        if (!this.validCategoryName(c.name)) {
+          this.rowErrors[key] =
+            "The category name must have 2 to 100 characters.";
+          return;
+        }
+        const msg = await this.run(
+          key,
+          "cat_save",
+          {
+            id: c.id,
+            name: c.name,
+            sort_order: int(c.sort_order),
+            is_active: !!c.is_active,
+          },
+          (m) => (this.rowErrors[key] = m),
+        );
+        if (msg) {
+          this.showFlash(msg);
+          await this.load();
+        }
+      },
+
+      // ---- FAQ
+      validateFaq(q, a) {
+        const e = {};
+        if (q.trim().length < 3 || q.trim().length > 255)
+          e.question = "The question must have 3 to 255 characters.";
+        if (a.trim().length < 3 || a.trim().length > 5000)
+          e.answer = "Write the answer (up to 5000 characters).";
+        return e;
+      },
+
+      async addFaq() {
+        this.faqAddErrors = this.validateFaq(
+          this.newFaq.question,
+          this.newFaq.answer,
+        );
+        if (Object.keys(this.faqAddErrors).length) return;
+        const msg = await this.run(
+          "faq-add",
+          "faq_add",
+          {
+            question: this.newFaq.question,
+            answer: this.newFaq.answer,
+            sort_order: int(this.newFaq.sort_order),
+          },
+          (m) => (this.faqAddErrors = { answer: m }),
+        );
+        if (msg) {
+          this.newFaq = blankFaq();
+          this.showFlash(msg);
+          await this.load();
+        }
+      },
+
+      async saveFaq(f) {
+        const key = "faq-" + f.id;
+        this.rowErrors[key] = "";
+        const e = this.validateFaq(f.question, f.answer);
+        if (e.question || e.answer) {
+          this.rowErrors[key] = e.question || e.answer;
+          return;
+        }
+        const msg = await this.run(
+          key,
+          "faq_save",
+          {
+            id: f.id,
+            question: f.question,
+            answer: f.answer,
+            sort_order: int(f.sort_order),
+          },
+          (m) => (this.rowErrors[key] = m),
+        );
+        if (msg) {
+          this.showFlash(msg);
+          await this.load();
+        }
+      },
+
+      // ---- delete (categories and FAQ share one popup)
+      askDelete(type, item) {
+        this.del = { open: true, type, item, busy: false, error: "" };
+      },
+
+      async confirmDelete() {
+        const { type, item } = this.del;
+        this.del.busy = true;
+        this.del.error = "";
+        const msg = await this.run(
+          "del",
+          type === "cat" ? "cat_delete" : "faq_delete",
+          { id: item.id },
+          (m) => (this.del.error = m),
+        );
+        this.del.busy = false;
+        if (msg) {
+          this.del.open = false;
+          this.showFlash(msg);
+          await this.load();
+        }
+      },
+    };
+  }
+</script>

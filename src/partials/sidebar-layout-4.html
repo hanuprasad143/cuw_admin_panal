@@ -1,0 +1,631 @@
+<aside
+  :class="sidebarToggle ? 'translate-x-0' : '-translate-x-full'"
+  :style="!docsSidebarOpen ? 'width: 0; overflow: hidden; border-right-width: 0; min-width: 0;' : ''"
+  class="sidebar fixed top-16 left-0 z-9999 flex h-screen w-[290px] flex-col border-r border-gray-200 bg-gray-50 transition-all duration-300 xl:static xl:translate-x-0 dark:border-gray-800 dark:bg-gray-900"
+  @click.outside="if (window.innerWidth < 1280) sidebarToggle = false"
+>
+  <!-- SIDEBAR HEADER -->
+  <div class="px-5 pt-5 pb-7">
+    <div
+      class="relative flex items-center justify-between gap-2.5"
+      x-data="{ versionOpen: false, activeVersion: 'v2.0.8-alpha' }"
+      @click.outside="versionOpen = false"
+    >
+      <div class="flex items-center gap-3">
+        <a href="index.html" class="shrink-0">
+          <img src="./images/logo/logo-icon.svg" alt="Logo" class="h-8 w-8" />
+        </a>
+        <div>
+          <span class="text-sm font-normal text-gray-800 dark:text-white/90">
+            TailAdmin Docs
+          </span>
+          <span
+            class="flex items-center gap-1 rounded text-xs font-normal text-gray-500 dark:text-gray-400"
+            x-text="activeVersion"
+          >
+          </span>
+        </div>
+      </div>
+      <div class="ml-auto">
+        <button
+          @click="versionOpen = !versionOpen"
+          class="inline-flex size-5 items-center justify-center rounded-md border border-gray-200 text-gray-800 dark:border-gray-800 dark:text-gray-400"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M12.1668 6.24235L8.00016 2.07568L3.8335 6.24235M3.8335 9.75736L8.00016 13.924L12.1668 9.75736"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Version Dropdown -->
+      <div
+        x-show="versionOpen"
+        class="absolute top-full right-0 left-0 z-50 mt-2 overflow-hidden rounded-lg bg-white p-1.5 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+      >
+        <template
+          x-for="version in ['v1.0.1', 'v2.0.8-alpha', 'V3.0.9-beta1']"
+          :key="version"
+        >
+          <button
+            @click="activeVersion = version; versionOpen = false"
+            class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-normal text-gray-700 hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-700"
+            :class="activeVersion === version ? 'bg-gray-100 dark:bg-gray-700' : ''"
+          >
+            <span x-text="version"></span>
+            <svg
+              x-show="activeVersion === version"
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="text-gray-700 dark:text-gray-300"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </button>
+        </template>
+      </div>
+    </div>
+  </div>
+  <!-- SIDEBAR HEADER -->
+
+  <!-- SEARCH -->
+  <div class="px-5 pb-5">
+    <div class="relative">
+      <span
+        class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-gray-400"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 18 18"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M12.944 12.945L15.9366 15.9376M14.8125 8.43695C14.8125 11.9569 11.9583 14.8104 8.4375 14.8104C4.91669 14.8104 2.0625 11.9569 2.0625 8.43695C2.0625 4.91698 4.91669 2.06348 8.4375 2.06348C11.9583 2.06348 14.8125 4.91698 14.8125 8.43695Z"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </span>
+      <input
+        type="text"
+        placeholder="Search the docs"
+        class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 dark:focus:border-brand-800 h-9 w-full rounded-lg border border-gray-200 bg-transparent py-2.5 pr-3 pl-9 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-800 dark:bg-white/[0.03] dark:text-white/90 dark:placeholder:text-white/30"
+      />
+    </div>
+  </div>
+  <!-- SEARCH -->
+
+  <!-- NAV -->
+  <div class="no-scrollbar flex flex-col overflow-y-auto px-5 pb-10">
+    <nav
+      x-data="{ selected: $persist('InstallationGuide'), openSection: 'GetStarted' }"
+      class="space-y-1"
+    >
+      <!-- Chevron SVG template used per section -->
+
+      <!-- ===== Get Started ===== -->
+      <div>
+        <button
+          @click="openSection = openSection === 'GetStarted' ? '' : 'GetStarted'"
+          :class="openSection === 'GetStarted' ? 'bg-gray-100 dark:bg-gray-800' : 'hover:bg-gray-100 dark:hover:bg-gray-800'"
+          class="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-sm font-normal text-gray-800 dark:text-white/90"
+        >
+          Get Started
+          <svg
+            :class="openSection === 'GetStarted' ? 'rotate-180' : ''"
+            class="transition-transform duration-200"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M3.83325 6.41675L7.99992 10.5834L12.1666 6.41675"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <div x-show="openSection === 'GetStarted'">
+          <ul class="flex flex-col gap-3 px-5 py-2">
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'QuickStart'"
+                class="text-sm"
+                :class="selected === 'QuickStart' ? 'text-brand-500' : 'text-gray-500 hover:text-brand-500 dark:hover:text-brand-400 dark:text-gray-400'"
+              >
+                Quick Start
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'InstallationGuide'"
+                class="text-sm"
+                :class="selected === 'InstallationGuide' ? 'text-brand-500' : 'text-gray-500 hover:text-brand-500 dark:text-gray-400'"
+              >
+                Installation Guide
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Tutorials'"
+                class="text-sm"
+                :class="selected === 'Tutorials' ? 'text-brand-500' : 'text-gray-500 hover:text-brand-500 dark:text-gray-400'"
+              >
+                Tutorials
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Configuration'"
+                class="text-sm"
+                :class="selected === 'Configuration' ? 'text-brand-500' : 'text-gray-500 hover:text-brand-500 dark:text-gray-400'"
+              >
+                Configuration
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'BestPractices'"
+                class="text-sm"
+                :class="selected === 'BestPractices' ? 'text-brand-500' : 'text-gray-500 hover:text-brand-500 dark:text-gray-400'"
+              >
+                Best Practices
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'FAQ'"
+                class="text-sm"
+                :class="selected === 'FAQ' ? 'text-brand-500' : 'text-gray-500 hover:text-brand-500 dark:text-gray-400'"
+              >
+                FAQ
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <!-- ===== Get Started End ===== -->
+
+      <!-- ===== Developer Features ===== -->
+      <div>
+        <button
+          @click="openSection = openSection === 'DeveloperFeatures' ? '' : 'DeveloperFeatures'"
+          :class="openSection === 'DeveloperFeatures' ? 'bg-gray-100 dark:bg-gray-800' : 'hover:bg-gray-100 dark:hover:bg-gray-800'"
+          class="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-sm font-normal text-gray-800 dark:text-white/90"
+        >
+          Developer Features
+          <svg
+            :class="openSection === 'DeveloperFeatures' ? 'rotate-180' : ''"
+            class="transition-transform duration-200"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M3.83325 6.41675L7.99992 10.5834L12.1666 6.41675"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <div x-show="openSection === 'DeveloperFeatures'">
+          <ul class="flex flex-col gap-3 px-5 py-2">
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Plugins'"
+                class="text-sm"
+                :class="selected === 'Plugins' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                Plugins
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'CustomHooks'"
+                class="text-sm"
+                :class="selected === 'CustomHooks' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                Custom Hooks
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'StateManagement'"
+                class="text-sm"
+                :class="selected === 'StateManagement' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                State Management
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'PerformanceTips'"
+                class="text-sm"
+                :class="selected === 'PerformanceTips' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                Performance Tips
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <!-- ===== Developer Features End ===== -->
+
+      <!-- ===== SDK Documentation ===== -->
+      <div>
+        <button
+          @click="openSection = openSection === 'SDKDocumentation' ? '' : 'SDKDocumentation'"
+          :class="openSection === 'SDKDocumentation' ? 'bg-gray-100 dark:bg-gray-800' : 'hover:bg-gray-100 dark:hover:bg-gray-800'"
+          class="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-sm font-normal text-gray-800 dark:text-white/90"
+        >
+          SDK Documentation
+          <svg
+            :class="openSection === 'SDKDocumentation' ? 'rotate-180' : ''"
+            class="transition-transform duration-200"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M3.83325 6.41675L7.99992 10.5834L12.1666 6.41675"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <div x-show="openSection === 'SDKDocumentation'">
+          <ul class="flex flex-col gap-3 px-5 py-2">
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'SDKGettingStarted'"
+                class="text-sm"
+                :class="selected === 'SDKGettingStarted' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                Getting Started
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'SDKAuthentication'"
+                class="text-sm"
+                :class="selected === 'SDKAuthentication' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                Authentication
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'ErrorHandling'"
+                class="text-sm"
+                :class="selected === 'ErrorHandling' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                Error Handling
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'RateLimits'"
+                class="text-sm"
+                :class="selected === 'RateLimits' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                Rate Limits
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <!-- ===== SDK Documentation End ===== -->
+
+      <!-- ===== API Reference ===== -->
+      <div>
+        <button
+          @click="openSection = openSection === 'APIReference' ? '' : 'APIReference'"
+          :class="openSection === 'APIReference' ? 'bg-gray-100 dark:bg-gray-800' : 'hover:bg-gray-100 dark:hover:bg-gray-800'"
+          class="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-sm font-normal text-gray-800 dark:text-white/90"
+        >
+          API Reference
+          <svg
+            :class="openSection === 'APIReference' ? 'rotate-180' : ''"
+            class="transition-transform duration-200"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M3.8335 5.9165L8.00016 10.0832L12.1668 5.9165"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <div x-show="openSection === 'APIReference'">
+          <ul class="flex flex-col gap-3 px-5 py-2">
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'RESTAPI'"
+                class="text-sm"
+                :class="selected === 'RESTAPI' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                REST API
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'GraphQL'"
+                class="text-sm"
+                :class="selected === 'GraphQL' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                GraphQL
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'Webhooks'"
+                class="text-sm"
+                :class="selected === 'Webhooks' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                Webhooks
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'SDKMethods'"
+                class="text-sm"
+                :class="selected === 'SDKMethods' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                SDK Methods
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <!-- ===== API Reference End ===== -->
+
+      <!-- ===== Integration Guides ===== -->
+      <div>
+        <button
+          @click="openSection = openSection === 'IntegrationGuides' ? '' : 'IntegrationGuides'"
+          :class="openSection === 'IntegrationGuides' ? 'bg-gray-100 dark:bg-gray-800' : 'hover:bg-gray-100 dark:hover:bg-gray-800'"
+          class="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-sm font-normal text-gray-800 dark:text-white/90"
+        >
+          Integration Guides
+          <svg
+            :class="openSection === 'IntegrationGuides' ? 'rotate-180' : ''"
+            class="transition-transform duration-200"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M3.8335 5.9165L8.00016 10.0832L12.1668 5.9165"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <div x-show="openSection === 'IntegrationGuides'">
+          <ul class="flex flex-col gap-3 px-5 py-2">
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'OAuthSetup'"
+                class="text-sm"
+                :class="selected === 'OAuthSetup' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                OAuth Setup
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'ThirdPartyServices'"
+                class="text-sm"
+                :class="selected === 'ThirdPartyServices' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                Third-party Services
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'DatabaseIntegration'"
+                class="text-sm"
+                :class="selected === 'DatabaseIntegration' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                Database Integration
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <!-- ===== Integration Guides End ===== -->
+
+      <!-- ===== Tutorials ===== -->
+      <div>
+        <button
+          @click="openSection = openSection === 'TutorialsSection' ? '' : 'TutorialsSection'"
+          :class="openSection === 'TutorialsSection' ? 'bg-gray-100 dark:bg-gray-800' : 'hover:bg-gray-100 dark:hover:bg-gray-800'"
+          class="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-sm font-normal text-gray-800 dark:text-white/90"
+        >
+          Tutorials
+          <svg
+            :class="openSection === 'TutorialsSection' ? 'rotate-180' : ''"
+            class="transition-transform duration-200"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M3.8335 5.9165L8.00016 10.0832L12.1668 5.9165"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <div x-show="openSection === 'TutorialsSection'">
+          <ul class="flex flex-col gap-3 px-5 py-2">
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'BuildingDashboard'"
+                class="text-sm"
+                :class="selected === 'BuildingDashboard' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                Building a Dashboard
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'CRUDOperations'"
+                class="text-sm"
+                :class="selected === 'CRUDOperations' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                CRUD Operations
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'AuthFlow'"
+                class="text-sm"
+                :class="selected === 'AuthFlow' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                Authentication Flow
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <!-- ===== Tutorials End ===== -->
+
+      <!-- ===== Release Notes ===== -->
+      <div>
+        <button
+          @click="openSection = openSection === 'ReleaseNotes' ? '' : 'ReleaseNotes'"
+          :class="openSection === 'ReleaseNotes' ? 'bg-gray-100 dark:bg-gray-800' : 'hover:bg-gray-100 dark:hover:bg-gray-800'"
+          class="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-sm font-normal text-gray-800 dark:text-white/90"
+        >
+          Release Notes
+          <svg
+            :class="openSection === 'ReleaseNotes' ? 'rotate-180' : ''"
+            class="transition-transform duration-200"
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M3.8335 5.9165L8.00016 10.0832L12.1668 5.9165"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <div x-show="openSection === 'ReleaseNotes'">
+          <ul class="flex flex-col gap-3 px-5 py-2">
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'v200'"
+                class="text-sm"
+                :class="selected === 'v200' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                v2.0.0
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'v150'"
+                class="text-sm"
+                :class="selected === 'v150' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                v1.5.0
+              </a>
+            </li>
+            <li>
+              <a
+                href="#"
+                @click.prevent="selected = 'v100'"
+                class="text-sm"
+                :class="selected === 'v100' ? 'text-brand-500' : 'hover:text-brand-500 text-gray-500 dark:text-gray-400'"
+              >
+                v1.0.0
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <!-- ===== Release Notes End ===== -->
+    </nav>
+  </div>
+  <!-- NAV -->
+</aside>

@@ -1,0 +1,291 @@
+<div class="space-y-6" x-data="notificationsPage()">
+  <template x-if="error">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+      x-text="error"
+    ></div>
+  </template>
+
+  <!-- Filters -->
+  <div
+    class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-6 py-4 dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <div class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        @click="setCategory('')"
+        :class="category === '' ? 'bg-brand-500 border-brand-500 text-white' : 'border-brand-500 text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10'"
+        class="rounded-full border px-4 py-1.5 text-sm font-medium transition"
+        x-text="'All (' + totalAll() + ')'"
+      ></button>
+      <template x-for="(n, c) in counts" :key="c">
+        <button
+          type="button"
+          @click="setCategory(c)"
+          :class="category === c ? 'bg-brand-500 border-brand-500 text-white' : 'border-brand-500 text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10'"
+          class="rounded-full border px-4 py-1.5 text-sm font-medium transition"
+          x-text="catLabel(c) + ' (' + n + ')'"
+        ></button>
+      </template>
+    </div>
+    <div class="flex items-center gap-4">
+      <label
+        class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-400"
+      >
+        <input
+          type="checkbox"
+          x-model="unreadOnly"
+          @change="reload()"
+          class="rounded border-gray-300"
+        />
+        Unread only
+      </label>
+      <button
+        type="button"
+        @click="markAll()"
+        :disabled="unread === 0"
+        class="shadow-theme-xs rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
+      >
+        Mark all read
+      </button>
+    </div>
+  </div>
+
+  <p
+    x-show="loading && items.length === 0"
+    class="text-sm text-gray-500 dark:text-gray-400"
+  >
+    Loading notifications...
+  </p>
+  <div
+    x-show="!loading && items.length === 0"
+    class="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-400"
+  >
+    Nothing here. You are all caught up.
+  </div>
+
+  <!-- List -->
+  <div
+    x-show="items.length > 0"
+    class="divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <template x-for="n in items" :key="n.key">
+      <a
+        href="#"
+        @click.prevent="go(n)"
+        class="flex gap-4 px-6 py-4 hover:bg-gray-50 dark:hover:bg-white/5"
+        :class="!n.is_read && 'bg-brand-50/40 dark:bg-white/[0.04]'"
+      >
+        <span
+          class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold"
+          :class="catClass(n.category)"
+          x-text="catLabel(n.category).substring(0, 2).toUpperCase()"
+        ></span>
+        <span class="min-w-0 flex-1">
+          <span class="flex flex-wrap items-center gap-2">
+            <span
+              class="text-sm text-gray-800 dark:text-white/90"
+              :class="!n.is_read && 'font-semibold'"
+              x-text="n.title"
+            ></span>
+            <span
+              x-show="n.urgent"
+              class="bg-error-50 text-error-600 rounded-full px-2 py-0.5 text-xs font-medium"
+              >Urgent</span
+            >
+          </span>
+          <span
+            class="mt-1 block text-sm break-words text-gray-500 dark:text-gray-400"
+            x-text="n.body"
+          ></span>
+          <span
+            class="mt-1.5 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400"
+          >
+            <span x-text="catLabel(n.category)"></span>
+            <span class="h-1 w-1 rounded-full bg-gray-400"></span>
+            <span x-text="ago(n.age_s)"></span>
+            <span class="h-1 w-1 rounded-full bg-gray-400"></span>
+            <span x-text="n.ts"></span>
+          </span>
+        </span>
+        <span
+          x-show="!n.is_read"
+          class="mt-2 h-2.5 w-2.5 flex-shrink-0 rounded-full bg-orange-400"
+        ></span>
+      </a>
+    </template>
+  </div>
+
+  <div x-show="hasMore" class="flex justify-center">
+    <button
+      type="button"
+      @click="more()"
+      :disabled="loading"
+      class="shadow-theme-xs rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
+      x-text="loading ? 'Loading...' : 'Load more'"
+    ></button>
+  </div>
+</div>
+
+<script>
+  function notificationsPage() {
+    const IS_DEV = window.location.port !== "" && window.location.port !== "80";
+    const API = IS_DEV
+      ? "/cuw-api/super_admin_notifications_api.php"
+      : "../super_admin_notifications_api.php";
+    const SIGNIN_PAGE = "signin.html";
+    const PAGE_SIZE = 20;
+    const LABELS = {
+      finance: "Finance",
+      social: "Social",
+      design: "Design",
+      suggestion: "Suggestion",
+      praise: "Praise",
+      chat: "Chat",
+      user: "New user",
+      inbox: "Inbox",
+    };
+    const COLORS = {
+      finance: "bg-green-50 text-green-600 dark:bg-green-500/15",
+      social: "bg-blue-light-50 text-blue-light-600 dark:bg-blue-light-500/15",
+      design: "bg-purple-50 text-purple-600 dark:bg-purple-500/15",
+      suggestion: "bg-warning-50 text-warning-600 dark:bg-warning-500/15",
+      praise: "bg-error-50 text-error-600 dark:bg-error-500/15",
+      chat: "bg-brand-50 text-brand-500 dark:bg-brand-500/15",
+      user: "bg-gray-100 text-gray-600 dark:bg-white/10",
+      inbox: "bg-gray-100 text-gray-600 dark:bg-white/10",
+    };
+    const safeLink = (l) =>
+      /^[A-Za-z0-9_\-]+\.html(\?[^\s]*)?$/.test(l || "")
+        ? l
+        : "notifications.html";
+
+    return {
+      items: [],
+      counts: {},
+      unread: 0,
+      category: "",
+      unreadOnly: false,
+      hasMore: false,
+      loading: false,
+      error: "",
+
+      init() {
+        this.reload();
+        setInterval(() => {
+          if (
+            !document.hidden &&
+            !this.loading &&
+            this.items.length <= PAGE_SIZE
+          )
+            this.reload();
+        }, 30000);
+      },
+      totalAll() {
+        return Object.values(this.counts).reduce((a, b) => a + b, 0);
+      },
+      setCategory(c) {
+        this.category = c;
+        this.reload();
+      },
+      async fetchPage(offset) {
+        const q = new URLSearchParams({
+          action: "list",
+          limit: PAGE_SIZE,
+          offset,
+        });
+        if (this.category) q.set("category", this.category);
+        if (this.unreadOnly) q.set("unread", "1");
+        const r = await fetch(API + "?" + q, {
+          credentials: "include",
+          headers: { "X-Requested-With": "XMLHttpRequest" },
+        });
+        if (r.status === 401) {
+          window.location.href = SIGNIN_PAGE;
+          return null;
+        }
+        const res = await r.json().catch(() => null);
+        if (!res || !res.success) {
+          this.error = (res && res.message) || "Could not load notifications.";
+          return null;
+        }
+        this.error = "";
+        return res.data;
+      },
+      async reload() {
+        this.loading = true;
+        try {
+          const d = await this.fetchPage(0);
+          if (d) {
+            this.items = d.items;
+            this.counts = d.counts;
+            this.unread = d.unread_count;
+            this.hasMore = d.has_more;
+          }
+        } catch (e) {
+          console.error("NOTIFICATIONS ERROR:", e);
+          this.error = "Unable to connect to server.";
+        } finally {
+          this.loading = false;
+        }
+      },
+      async more() {
+        this.loading = true;
+        try {
+          const d = await this.fetchPage(this.items.length);
+          if (d) {
+            const have = new Set(this.items.map((i) => i.key));
+            this.items = this.items.concat(
+              d.items.filter((i) => !have.has(i.key)),
+            );
+            this.hasMore = d.has_more;
+          }
+        } catch (e) {
+          this.error = "Unable to connect to server.";
+        } finally {
+          this.loading = false;
+        }
+      },
+      async post(action, body) {
+        try {
+          await fetch(API + "?action=" + action, {
+            method: "POST",
+            credentials: "include",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Requested-With": "XMLHttpRequest",
+            },
+            body: JSON.stringify(body || {}),
+          });
+        } catch (e) {
+          console.error("NOTIFICATIONS ERROR:", e);
+        }
+      },
+      async go(n) {
+        if (!n.is_read) {
+          n.is_read = true;
+          this.unread = Math.max(0, this.unread - 1);
+          await this.post("mark_read", { key: n.key });
+        }
+        window.location.href = safeLink(n.link);
+      },
+      async markAll() {
+        await this.post("mark_all_read");
+        this.reload();
+      },
+      catLabel(c) {
+        return LABELS[c] || "Other";
+      },
+      catClass(c) {
+        return COLORS[c] || COLORS.inbox;
+      },
+      ago(s) {
+        s = Number(s) || 0;
+        if (s < 60) return "just now";
+        if (s < 3600) return Math.floor(s / 60) + " min ago";
+        if (s < 86400) return Math.floor(s / 3600) + " hr ago";
+        return Math.floor(s / 86400) + " d ago";
+      },
+    };
+  }
+</script>

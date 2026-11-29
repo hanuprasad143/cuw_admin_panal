@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0"
+    />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>Headquarters Reports | CUW</title>
+  </head>
+  <body
+    x-data="{ page: 'Dashboard', 'loaded': true, 'darkMode': false, 'stickyMenu': false, 'sidebarToggle': false, 'scrollTop': false }"
+    x-init="
+         darkMode = JSON.parse(localStorage.getItem('darkMode')) ?? false;
+         $watch('darkMode', value => localStorage.setItem('darkMode', JSON.stringify(value)))"
+    :class="{'dark bg-gray-900': darkMode === true}"
+  >
+    <!-- ===== Preloader Start ===== -->
+    <include src="./partials/preloader.html"></include>
+    <!-- ===== Preloader End ===== -->
+
+    <!-- ===== Page Wrapper Start ===== -->
+    <div class="flex h-screen overflow-hidden">
+      <!-- ===== Sidebar Start ===== -->
+      <include src="./partials/sidebar.html"></include>
+      <!-- ===== Sidebar End ===== -->
+
+      <!-- ===== Content Area Start ===== -->
+      <div
+        class="relative flex flex-1 flex-col overflow-x-hidden overflow-y-auto"
+      >
+        <!-- Small Device Overlay Start -->
+        <include src="./partials/overlay.html" />
+        <!-- Small Device Overlay End -->
+
+        <!-- ===== Main Content Start ===== -->
+        <main>
+          <!-- ===== Header Start ===== -->
+          <include src="./partials/header.html" />
+          <!-- ===== Header End ===== -->
+
+          <div
+            id="hqDashboard"
+            class="mx-auto max-w-(--breakpoint-2xl) p-4 pb-20 md:p-6 md:pb-6"
+          >
+            <!-- Error -->
+            <div
+              id="hqError"
+              class="border-error-200 bg-error-50 text-error-600 mb-4 hidden rounded-lg border px-4 py-3 text-sm"
+            ></div>
+
+            <!-- Title + month navigation -->
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2
+                  class="text-xl font-semibold text-gray-800 dark:text-white/90"
+                >
+                  Headquarters - Reports
+                </h2>
+                <p
+                  id="hqSubtitle"
+                  class="text-sm text-gray-500 dark:text-gray-400"
+                >
+                  Loading...
+                </p>
+              </div>
+              <div
+                class="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2 dark:border-gray-800 dark:bg-white/[0.03]"
+              >
+                <button
+                  id="monthPrev"
+                  type="button"
+                  class="rounded-lg px-3 py-1 text-xl text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5"
+                >
+                  &lsaquo;
+                </button>
+                <div class="min-w-32 text-center">
+                  <p
+                    id="monthLabel"
+                    class="text-sm font-semibold text-gray-800 dark:text-white/90"
+                  >
+                    -
+                  </p>
+                  <p
+                    id="countyLabel"
+                    class="text-xs text-gray-500 dark:text-gray-400"
+                  >
+                    -
+                  </p>
+                </div>
+                <button
+                  id="monthNext"
+                  type="button"
+                  class="rounded-lg px-3 py-1 text-xl text-gray-600 hover:bg-gray-100 disabled:opacity-30 dark:text-gray-300 dark:hover:bg-white/5"
+                >
+                  &rsaquo;
+                </button>
+              </div>
+            </div>
+
+            <!-- County chips -->
+            <div id="countyChips" class="mb-6 flex flex-wrap gap-2"></div>
+
+            <div class="space-y-6">
+              <!-- Monthly snapshot -->
+
+              <!-- Balance + financial overview -->
+              <div class="grid grid-cols-12 gap-4 md:gap-6">
+                <div
+                  class="bg-brand-500 col-span-12 rounded-2xl p-6 text-center text-white xl:col-span-4"
+                >
+                  <p class="text-sm opacity-90">Current Balance</p>
+                  <p id="balanceValue" class="my-2 text-4xl font-bold">$0.00</p>
+                  <p id="balanceCounty" class="text-sm opacity-80"></p>
+                </div>
+                <div
+                  class="col-span-12 rounded-2xl border border-gray-200 bg-white p-5 md:p-6 xl:col-span-8 dark:border-gray-800 dark:bg-white/[0.03]"
+                >
+                  <h3
+                    class="mb-4 text-lg font-semibold text-gray-800 dark:text-white/90"
+                  >
+                    Quick Financial Overview
+                  </h3>
+                  <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    <div
+                      class="rounded-xl bg-gray-50 p-4 text-center dark:bg-white/[0.03]"
+                    >
+                      <p
+                        id="finIncome"
+                        class="text-success-500 text-xl font-semibold"
+                      >
+                        -
+                      </p>
+                      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                        Income
+                      </p>
+                    </div>
+                    <div
+                      class="rounded-xl bg-gray-50 p-4 text-center dark:bg-white/[0.03]"
+                    >
+                      <p
+                        id="finExpense"
+                        class="text-error-500 text-xl font-semibold"
+                      >
+                        -
+                      </p>
+                      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                        Expenses
+                      </p>
+                    </div>
+                    <div
+                      class="rounded-xl bg-gray-50 p-4 text-center dark:bg-white/[0.03]"
+                    >
+                      <p
+                        id="finNet"
+                        class="text-brand-500 text-xl font-semibold"
+                      >
+                        -
+                      </p>
+                      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                        Net
+                      </p>
+                    </div>
+                    <div
+                      class="rounded-xl bg-gray-50 p-4 text-center dark:bg-white/[0.03]"
+                    >
+                      <p
+                        id="finBudget"
+                        class="text-warning-500 text-xl font-semibold"
+                      >
+                        -
+                      </p>
+                      <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                        Budget Used
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div
+                class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/[0.03]"
+              >
+                <h3
+                  class="mb-4 text-lg font-semibold text-gray-800 dark:text-white/90"
+                >
+                  Monthly Snapshot - <span id="snapshotMonth"></span>
+                </h3>
+                <div
+                  id="tiles"
+                  class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6"
+                ></div>
+              </div>
+
+              <!-- Trend -->
+              <div
+                class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/[0.03]"
+              >
+                <h3
+                  class="mb-4 text-lg font-semibold text-gray-800 dark:text-white/90"
+                >
+                  Income vs Expenses - last 6 months
+                </h3>
+                <div id="chartTrend"></div>
+              </div>
+
+              <div class="grid grid-cols-1 gap-4 md:gap-6 xl:grid-cols-2">
+                <div
+                  class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/[0.03]"
+                >
+                  <h3
+                    class="mb-4 text-lg font-semibold text-gray-800 dark:text-white/90"
+                  >
+                    Expenses by category
+                  </h3>
+                  <div id="chartExpenses"></div>
+                </div>
+                <div
+                  class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/[0.03]"
+                >
+                  <h3
+                    class="mb-4 text-lg font-semibold text-gray-800 dark:text-white/90"
+                  >
+                    Budget used
+                  </h3>
+                  <div id="chartBudget"></div>
+                </div>
+                <div
+                  class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/[0.03]"
+                >
+                  <h3
+                    class="mb-4 text-lg font-semibold text-gray-800 dark:text-white/90"
+                  >
+                    Meeting / event answers
+                  </h3>
+                  <div id="chartRsvp"></div>
+                </div>
+                <div
+                  class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/[0.03]"
+                >
+                  <h3
+                    class="mb-4 text-lg font-semibold text-gray-800 dark:text-white/90"
+                  >
+                    Attendance - confirmed (Yes) per week
+                  </h3>
+                  <div id="chartWeeks"></div>
+                </div>
+                <div
+                  class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/[0.03]"
+                >
+                  <h3
+                    class="mb-4 text-lg font-semibold text-gray-800 dark:text-white/90"
+                  >
+                    Prayers &amp; praises
+                  </h3>
+                  <div id="chartPrayers"></div>
+                </div>
+                <div
+                  class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/[0.03]"
+                >
+                  <h3
+                    class="mb-4 text-lg font-semibold text-gray-800 dark:text-white/90"
+                  >
+                    Support tickets by status
+                  </h3>
+                  <div id="chartTickets"></div>
+                </div>
+                <div
+                  class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/[0.03]"
+                >
+                  <h3
+                    class="mb-4 text-lg font-semibold text-gray-800 dark:text-white/90"
+                  >
+                    Social posts by status
+                  </h3>
+                  <div id="chartSocial"></div>
+                </div>
+                <div
+                  class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/[0.03]"
+                >
+                  <h3
+                    class="mb-4 text-lg font-semibold text-gray-800 dark:text-white/90"
+                  >
+                    Users by role
+                  </h3>
+                  <div id="chartRoles"></div>
+                </div>
+              </div>
+
+              <!-- Recent transactions -->
+              <div
+                class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/[0.03]"
+              >
+                <h3
+                  class="mb-2 text-lg font-semibold text-gray-800 dark:text-white/90"
+                >
+                  Recent Transaction History
+                </h3>
+                <div id="txList"></div>
+              </div>
+
+              <!-- Generate report -->
+              <div
+                class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/[0.03]"
+              >
+                <h3
+                  class="mb-4 text-lg font-semibold text-gray-800 dark:text-white/90"
+                >
+                  Generate Report
+                </h3>
+                <div
+                  id="reportsList"
+                  class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"
+                ></div>
+              </div>
+            </div>
+          </div>
+        </main>
+        <!-- ===== Main Content End ===== -->
+      </div>
+      <!-- ===== Content Area End ===== -->
+    </div>
+    <!-- ===== Page Wrapper End ===== -->
+
+    <!-- ===== Report preview modal ===== -->
+    <div
+      id="reportModal"
+      class="fixed inset-0 z-[99999] hidden items-center justify-center bg-black/50 p-4"
+    >
+      <div
+        class="flex max-h-[85vh] w-full max-w-5xl flex-col rounded-2xl bg-white shadow-xl dark:bg-gray-900"
+      >
+        <div
+          class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 p-4 dark:border-gray-800"
+        >
+          <div>
+            <h3
+              id="reportTitle"
+              class="text-lg font-semibold text-gray-800 dark:text-white/90"
+            ></h3>
+            <p
+              id="reportMeta"
+              class="text-sm text-gray-500 dark:text-gray-400"
+            ></p>
+          </div>
+          <div class="flex gap-2">
+            <a
+              id="reportDownload"
+              href="#"
+              class="bg-success-500 hover:bg-success-600 rounded-lg px-4 py-2 text-sm font-medium text-white"
+              >Download CSV</a
+            >
+            <button
+              id="reportClose"
+              type="button"
+              class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+        <div id="reportBody" class="overflow-auto p-4"></div>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,533 @@
+<div class="space-y-6" x-data="suggestionsAdmin()">
+  <!-- Messages -->
+  <template x-if="forbidden">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+    >
+      Headquarters (Super Admin) only.
+      <a class="underline" :href="dashboardUrl">Go to your dashboard</a>
+    </div>
+  </template>
+  <template x-if="error">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+      x-text="error"
+    ></div>
+  </template>
+  <template x-if="flash">
+    <div
+      class="border-success-200 bg-success-50 text-success-600 rounded-lg border px-4 py-3 text-sm"
+      x-text="flash"
+    ></div>
+  </template>
+
+  <!-- Intro -->
+  <div
+    class="flex flex-col justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-6 py-4 sm:flex-row sm:items-center dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <p class="text-sm text-gray-500 dark:text-gray-400">
+      Suggestions that the County Leaders pushed to you, and the suggestions the
+      County Leaders wrote themselves, wait here.
+    </p>
+    <a
+      :href="settingsUrl"
+      class="shadow-theme-xs inline-flex items-center justify-center rounded-lg bg-white px-4 py-2.5 text-sm font-medium whitespace-nowrap text-gray-700 ring-1 ring-gray-300 transition hover:bg-gray-50 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-white/[0.03]"
+    >
+      Manage categories and FAQ
+    </a>
+  </div>
+
+  <!-- Waiting for the Head Office -->
+  <div
+    class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+      <h2 class="text-lg font-medium text-gray-800 dark:text-white">
+        Waiting for the Head Office (<span x-text="waiting.length"></span>)
+      </h2>
+    </div>
+    <div class="p-4 sm:p-6">
+      <p x-show="loading" class="text-sm text-gray-500 dark:text-gray-400">
+        Loading suggestions...
+      </p>
+      <p
+        x-show="!loading && !forbidden && waiting.length === 0"
+        class="text-sm text-gray-500 dark:text-gray-400"
+      >
+        Nothing is waiting. 🎉
+      </p>
+
+      <div class="space-y-5">
+        <template x-for="s in waiting" :key="s.id">
+          <div class="border-warning-500 rounded-xl border-2 p-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p
+                  class="text-base font-semibold text-gray-800 dark:text-white/90"
+                  x-text="'#' + s.suggestion_no"
+                ></p>
+                <p
+                  class="text-sm text-gray-500 dark:text-gray-400"
+                  x-text="metaLine(s)"
+                ></p>
+              </div>
+              <span
+                class="text-theme-xs rounded-full px-2 py-0.5 font-medium"
+                :class="pillClass(s.status)"
+                x-text="s.status_label"
+              ></span>
+            </div>
+
+            <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+              <span
+                x-text="s.direct_to_head
+                  ? 'Written by the County Leader. Your reply goes straight to him.'
+                  : 'Pushed by the County Leader. Your reply goes to him and he sends it to the member.'"
+              ></span>
+            </p>
+
+            <p
+              class="mt-3 text-sm whitespace-pre-line text-gray-800 dark:text-white/90"
+              x-text="s.body"
+            ></p>
+
+            <template x-if="s.audio_path">
+              <audio
+                controls
+                preload="none"
+                :src="audioUrl(s.audio_path)"
+                class="mt-3 w-full"
+              ></audio>
+            </template>
+
+            <details open class="mt-3">
+              <summary
+                class="text-brand-500 cursor-pointer text-sm font-medium"
+              >
+                Progress
+              </summary>
+              <div class="mt-2 space-y-2">
+                <template x-for="(ev, i) in s.events" :key="i">
+                  <div class="border-brand-500 border-l-[3px] pl-3 text-sm">
+                    <p class="text-gray-800 dark:text-white/90">
+                      <strong x-text="ev.label"></strong>
+                      <span
+                        class="text-xs text-gray-500 dark:text-gray-400"
+                        x-text="ev.who + ' · ' + ev.when"
+                      ></span>
+                    </p>
+                    <p
+                      x-show="ev.note"
+                      class="mt-0.5 whitespace-pre-line text-gray-600 dark:text-gray-400"
+                      x-text="ev.note"
+                    ></p>
+                  </div>
+                </template>
+              </div>
+            </details>
+
+            <!-- Reply forms -->
+            <div
+              class="mt-4 space-y-4 rounded-lg bg-gray-50 p-4 dark:bg-gray-900"
+            >
+              <p
+                x-show="cardErrors[s.id]"
+                x-text="cardErrors[s.id]"
+                class="text-error-500 text-sm"
+              ></p>
+
+              <div>
+                <textarea
+                  rows="2"
+                  maxlength="5000"
+                  x-model="drafts['p' + s.id]"
+                  placeholder="Progress note (optional): everybody can see it"
+                  class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 w-full resize-none rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                ></textarea>
+                <button
+                  type="button"
+                  @click="markProgress(s)"
+                  :disabled="busyId === s.id"
+                  class="shadow-theme-xs mt-2 inline-flex items-center justify-center rounded-lg bg-white px-4 py-2.5 text-sm font-medium text-gray-700 ring-1 ring-gray-300 transition hover:bg-gray-50 disabled:opacity-60 dark:bg-gray-800 dark:text-gray-400 dark:ring-gray-700"
+                >
+                  Mark In Progress
+                </button>
+              </div>
+
+              <div>
+                <textarea
+                  rows="4"
+                  maxlength="5000"
+                  x-model="drafts['r' + s.id]"
+                  placeholder="Your reply (required)"
+                  class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 w-full resize-y rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+                ></textarea>
+                <button
+                  type="button"
+                  @click="askReply(s)"
+                  :disabled="busyId === s.id"
+                  class="bg-brand-500 shadow-theme-xs hover:bg-brand-600 mt-2 inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-medium text-white transition disabled:opacity-60"
+                >
+                  Send Reply
+                </button>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <!-- All suggestions -->
+  <div
+    class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+  >
+    <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+      <h2 class="text-lg font-medium text-gray-800 dark:text-white">
+        All Suggestions
+      </h2>
+      <p class="text-sm text-gray-500 dark:text-gray-400">Latest 100.</p>
+    </div>
+    <div class="p-4 sm:p-6">
+      <div class="mb-4 flex flex-wrap gap-2">
+        <template x-for="t in tabs" :key="t.key">
+          <button
+            type="button"
+            @click="setFilter(t.key)"
+            :class="filter === t.key
+              ? 'bg-brand-500 border-brand-500 text-white'
+              : 'border-brand-500 text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10'"
+            class="rounded-full border px-4 py-1.5 text-sm font-medium transition"
+            x-text="t.label"
+          ></button>
+        </template>
+      </div>
+
+      <p
+        x-show="!loading && !forbidden && all.length === 0"
+        class="text-sm text-gray-500 dark:text-gray-400"
+      >
+        No suggestions found.
+      </p>
+
+      <div class="space-y-4">
+        <template x-for="s in all" :key="s.id">
+          <div
+            class="rounded-xl border border-gray-200 p-4 dark:border-gray-800"
+          >
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p
+                  class="text-base font-semibold text-gray-800 dark:text-white/90"
+                  x-text="'#' + s.suggestion_no"
+                ></p>
+                <p
+                  class="text-sm text-gray-500 dark:text-gray-400"
+                  x-text="metaLine(s)"
+                ></p>
+              </div>
+              <span
+                class="text-theme-xs rounded-full px-2 py-0.5 font-medium"
+                :class="pillClass(s.status)"
+                x-text="s.status_label"
+              ></span>
+            </div>
+
+            <p
+              class="mt-2 text-sm text-gray-500 dark:text-gray-400"
+              x-text="holderText(s)"
+            ></p>
+
+            <p
+              class="mt-3 text-sm whitespace-pre-line text-gray-800 dark:text-white/90"
+              x-text="s.body"
+            ></p>
+
+            <template x-if="s.audio_path">
+              <audio
+                controls
+                preload="none"
+                :src="audioUrl(s.audio_path)"
+                class="mt-3 w-full"
+              ></audio>
+            </template>
+
+            <details class="mt-3">
+              <summary
+                class="text-brand-500 cursor-pointer text-sm font-medium"
+              >
+                Progress (<span x-text="s.events.length"></span>)
+              </summary>
+              <div class="mt-2 space-y-2">
+                <template x-for="(ev, i) in s.events" :key="i">
+                  <div class="border-brand-500 border-l-[3px] pl-3 text-sm">
+                    <p class="text-gray-800 dark:text-white/90">
+                      <strong x-text="ev.label"></strong>
+                      <span
+                        class="text-xs text-gray-500 dark:text-gray-400"
+                        x-text="ev.who + ' · ' + ev.when"
+                      ></span>
+                    </p>
+                    <p
+                      x-show="ev.note"
+                      class="mt-0.5 whitespace-pre-line text-gray-600 dark:text-gray-400"
+                      x-text="ev.note"
+                    ></p>
+                  </div>
+                </template>
+              </div>
+            </details>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <!-- Send reply confirmation -->
+  <template x-if="confirm.open">
+    <div
+      class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 p-4"
+      @keydown.escape.window="confirm.open = false"
+    >
+      <div class="w-full max-w-md rounded-2xl bg-white p-6 dark:bg-gray-900">
+        <h4 class="text-lg font-semibold text-gray-800 dark:text-white/90">
+          Send this reply?
+        </h4>
+        <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+          Suggestion
+          <b
+            class="text-gray-800 dark:text-white/90"
+            x-text="'#' + confirm.item.suggestion_no"
+          ></b
+          >:
+          <span
+            x-text="confirm.item.direct_to_head
+              ? 'the reply goes straight to the County Leader and the suggestion is completed.'
+              : 'the reply goes back to the County Leader, who sends it to the member.'"
+          ></span>
+        </p>
+        <div class="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            @click="confirm.open = false"
+            class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            @click="sendReply()"
+            class="bg-brand-500 hover:bg-brand-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white"
+          >
+            Send Reply
+          </button>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>
+
+<script>
+  function suggestionsAdmin() {
+    // dev server (port other than 80): webpack proxy -> XAMPP
+    // hosted next to the PHP files: relative paths
+    const IS_DEV = window.location.port !== "" && window.location.port !== "80";
+    const API = IS_DEV
+      ? "/cuw-api/suggestions_admin_api.php"
+      : "../suggestions_admin_api.php";
+    // audio files are saved by PHP, so they are served by XAMPP, not by the dev server
+    const FILE_BASE = IS_DEV ? "https://cuftw.org/cuwapp/" : "../";
+    const SIGNIN_PAGE = "signin.html";
+    const DASHBOARD_URL = IS_DEV
+      ? "https://cuftw.org/cuwapp/dashboard.php"
+      : "../dashboard.php";
+
+    return {
+      waiting: [],
+      all: [],
+      tabs: [
+        { key: "all", label: "All" },
+        { key: "completed", label: "Completed" },
+        { key: "pending", label: "Pending" },
+        { key: "in_progress", label: "In Progress" },
+      ],
+      filter: "all",
+      drafts: {},
+      cardErrors: {},
+      busyId: null,
+      confirm: { open: false, item: null },
+      error: "",
+      flash: "",
+      forbidden: false,
+      loading: true,
+      dashboardUrl: DASHBOARD_URL,
+      settingsUrl: "suggestions_settings.html", // change to your categories / FAQ page
+
+      init() {
+        this.load();
+      },
+
+      async api(action, opts = {}) {
+        const method = opts.method || "GET";
+        const qs = new URLSearchParams({ action, ...(opts.query || {}) });
+        const response = await fetch(API + "?" + qs, {
+          method,
+          credentials: "include",
+          headers:
+            method === "POST"
+              ? {
+                  "Content-Type": "application/json",
+                  "X-Requested-With": "XMLHttpRequest",
+                }
+              : { "X-Requested-With": "XMLHttpRequest" },
+          body: opts.body ? JSON.stringify(opts.body) : undefined,
+        });
+        const result = await response.json().catch(() => null);
+        return { status: response.status, result };
+      },
+
+      async load() {
+        this.loading = true;
+        try {
+          const { status, result } = await this.api("list", {
+            query: { status: this.filter },
+          });
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return;
+          }
+          if (!result || !result.success) {
+            this.error =
+              (result && result.message) ||
+              "Could not load suggestions. Check browser console (F12).";
+            return;
+          }
+          this.waiting = result.data.waiting;
+          this.all = result.data.all;
+        } catch (e) {
+          console.error("SUGGESTIONS LOAD ERROR:", e);
+          this.error =
+            "Unable to connect to server. Check browser console (F12).";
+        } finally {
+          this.loading = false;
+        }
+      },
+
+      setFilter(key) {
+        if (this.filter === key) return;
+        this.filter = key;
+        this.load();
+      },
+
+      // ---- display helpers
+      metaLine(s) {
+        return (
+          s.county_name +
+          " · " +
+          s.submitter_name +
+          " (" +
+          s.submitter_role +
+          ") · " +
+          s.category_name +
+          " · " +
+          s.created_text
+        );
+      },
+      holderText(s) {
+        if (s.status === "completed") return "Completed";
+        return s.holder === "head_office"
+          ? "With the Head Office"
+          : "With the County Leader";
+      },
+      pillClass(status) {
+        if (status === "completed")
+          return "bg-success-50 text-success-600 dark:bg-success-500/15";
+        if (status === "in_progress")
+          return "bg-brand-50 text-brand-500 dark:bg-brand-500/15";
+        return "bg-warning-50 text-warning-600 dark:bg-warning-500/15";
+      },
+      audioUrl(path) {
+        if (/^(https?:)?\/\//i.test(path)) return path;
+        return FILE_BASE + String(path).replace(/^\/+/, "");
+      },
+
+      showFlash(msg) {
+        this.flash = msg;
+        this.error = "";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        setTimeout(() => (this.flash = ""), 6000);
+      },
+
+      // ---- Head Office actions
+      async act(action, s, note) {
+        this.cardErrors[s.id] = "";
+        this.busyId = s.id;
+        try {
+          const { status, result } = await this.api(action, {
+            method: "POST",
+            body: { id: s.id, note },
+          });
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return false;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return false;
+          }
+          if (!result || !result.success) {
+            this.cardErrors[s.id] =
+              (result && result.message) || "Unable to save. Please try again.";
+            return false;
+          }
+          delete this.drafts["p" + s.id];
+          delete this.drafts["r" + s.id];
+          this.showFlash(result.message);
+          await this.load();
+          return true;
+        } catch (e) {
+          console.error("SUGGESTION ACTION ERROR:", e);
+          this.cardErrors[s.id] = "Unable to connect to server.";
+          return false;
+        } finally {
+          this.busyId = null;
+        }
+      },
+
+      markProgress(s) {
+        const note = (this.drafts["p" + s.id] || "").trim();
+        if (note.length > 5000) {
+          this.cardErrors[s.id] =
+            "The text is too long (5000 characters at most).";
+          return;
+        }
+        this.act("head_progress", s, note);
+      },
+
+      askReply(s) {
+        const note = (this.drafts["r" + s.id] || "").trim();
+        if (note.length < 3) {
+          this.cardErrors[s.id] = "Write the reply.";
+          return;
+        }
+        if (note.length > 5000) {
+          this.cardErrors[s.id] =
+            "The text is too long (5000 characters at most).";
+          return;
+        }
+        this.cardErrors[s.id] = "";
+        this.confirm = { open: true, item: s };
+      },
+
+      async sendReply() {
+        const s = this.confirm.item;
+        this.confirm.open = false;
+        await this.act("head_reply", s, (this.drafts["r" + s.id] || "").trim());
+      },
+    };
+  }
+</script>
