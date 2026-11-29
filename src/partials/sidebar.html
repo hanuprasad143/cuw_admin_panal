@@ -348,11 +348,12 @@
           </li> -->
 
           <!-- ===== User &amp; Organization Management ===== -->
-          <li>
+          <li x-init="if (['allusers', 'createUser', 'counties', 'roles'].includes(page)) selected = 'USERS'">
             <a
               href="#"
               @click.prevent="selected = (selected === 'USERS' ? '':'USERS')"
               class="menu-item group"
+              :aria-expanded="selected === 'USERS'"
               :class=" (selected === 'USERS') || (page === 'allusers' || page === 'createUser' || page === 'counties' || page === 'roles') ? 'menu-item-active' : 'menu-item-inactive'"
             >
               <svg
@@ -423,7 +424,8 @@
                   <a
                     href="users.html"
                     class="menu-dropdown-item group"
-                    :class="page === 'allusers' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'"
+                    :class="page === `allusers` ? `menu-dropdown-item-active` : `menu-dropdown-item-inactive`"
+                    :aria-current="page === `allusers` ? `page` : null"
                   >
                     All Users
                   </a>
@@ -432,7 +434,8 @@
                   <a
                     href="create-user.html"
                     class="menu-dropdown-item group"
-                    :class="page === 'createUser' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'"
+                    :class="page === `createUser` ? `menu-dropdown-item-active` : `menu-dropdown-item-inactive`"
+                    :aria-current="page === `createUser` ? `page` : null"
                   >
                     Create User
                   </a>
@@ -441,7 +444,8 @@
                   <a
                     href="counties.html"
                     class="menu-dropdown-item group"
-                    :class="page === 'counties' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'"
+                    :class="page === `counties` ? `menu-dropdown-item-active` : `menu-dropdown-item-inactive`"
+                    :aria-current="page === `counties` ? `page` : null"
                   >
                     County Management
                   </a>
@@ -450,7 +454,8 @@
                   <a
                     href="roles.html"
                     class="menu-dropdown-item group"
-                    :class="page === 'roles' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'"
+                    :class="page === `roles` ? `menu-dropdown-item-active` : `menu-dropdown-item-inactive`"
+                    :aria-current="page === `roles` ? `page` : null"
                   >
                     Roles &amp; Permissions
                   </a>
