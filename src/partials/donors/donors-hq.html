@@ -333,10 +333,17 @@
           <template x-for="d in donors" :key="d.id">
             <tbody class="border-b border-gray-200 dark:border-gray-800">
               <tr>
-                <td
+                <!-- <td
                   class="px-3 py-2.5 text-sm font-medium text-gray-800 dark:text-white/90"
                   x-text="d.name"
-                ></td>
+                ></td> -->
+                          <td class="px-3 py-2.5 text-sm font-medium">
+                  <a
+                    :href="'donor-detail-hq.html?id=' + d.id"
+                    class="text-brand-500 hover:underline"
+                    x-text="d.name"
+                  ></a>
+                </td>
                 <td
                   class="px-3 py-2.5 text-sm text-gray-700 dark:text-gray-400"
                   x-text="d.county"
