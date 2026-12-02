@@ -1,0 +1,428 @@
+<div class="space-y-6" x-data="donorDetailHq()">
+  <!-- Messages -->
+  <template x-if="forbidden">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+    >
+      Headquarters only.
+      <a class="underline" :href="dashboardUrl">Go to your dashboard</a>
+    </div>
+  </template>
+  <template x-if="error">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+      x-text="error"
+    ></div>
+  </template>
+  <template x-if="flash">
+    <div
+      class="border-success-200 bg-success-50 text-success-600 rounded-lg border px-4 py-3 text-sm"
+      x-text="flash"
+    ></div>
+  </template>
+
+  <a
+    href="donors-hq.html"
+    class="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white/90"
+  >
+    &larr; Back to donors
+  </a>
+
+  <p x-show="loading" class="text-sm text-gray-500 dark:text-gray-400">
+    Loading...
+  </p>
+
+  <template x-if="donor">
+    <div class="space-y-6">
+      <!-- ================= Donor card ================= -->
+      <div
+        class="rounded-2xl border border-gray-200 bg-white p-6 dark:border-gray-800 dark:bg-white/[0.03]"
+      >
+        <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div>
+            <h2 class="text-xl font-semibold text-gray-800 dark:text-white" x-text="donor.name"></h2>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              <span x-text="donor.county"></span>
+              &middot;
+              <span x-text="donor.type_name || 'Unassigned'"></span>
+            </p>
+          </div>
+          <div class="text-sm text-gray-600 dark:text-gray-400">
+            <div x-text="donor.phone || '-'"></div>
+            <div x-text="donor.email || '-'"></div>
+          </div>
+        </div>
+
+        <!-- Summary numbers -->
+        <div class="mt-6 grid grid-cols-2 gap-4 md:grid-cols-5">
+          <div class="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+            <p class="text-xs text-gray-500 dark:text-gray-400">Total given (USD)</p>
+            <p class="mt-1 text-lg font-semibold text-gray-800 dark:text-white/90" x-text="'$' + money(summary.total)"></p>
+          </div>
+          <div class="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+            <p class="text-xs text-gray-500 dark:text-gray-400">Times donated</p>
+            <p class="mt-1 text-lg font-semibold text-gray-800 dark:text-white/90" x-text="summary.count"></p>
+          </div>
+          <div class="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+            <p class="text-xs text-gray-500 dark:text-gray-400">Average gift</p>
+            <p class="mt-1 text-lg font-semibold text-gray-800 dark:text-white/90" x-text="'$' + money(summary.average)"></p>
+          </div>
+          <div class="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+            <p class="text-xs text-gray-500 dark:text-gray-400">First / last gift</p>
+            <p class="mt-1 text-sm font-medium text-gray-800 dark:text-white/90">
+              <span x-text="summary.first || '-'"></span><br />
+              <span x-text="summary.last || '-'"></span>
+            </p>
+          </div>
+          <div class="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+            <p class="text-xs text-gray-500 dark:text-gray-400">Waiting for confirmation</p>
+            <p
+              class="mt-1 text-lg font-semibold"
+              :class="summary.pending > 0 ? 'text-warning-600' : 'text-gray-800 dark:text-white/90'"
+              x-text="summary.pending"
+            ></p>
+          </div>
+        </div>
+        <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">
+          Totals count completed gifts only. Pending and failed gifts are listed below but not added.
+        </p>
+      </div>
+
+      <!-- ================= History ================= -->
+      <div
+        class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.03]"
+      >
+        <div class="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
+          <h3 class="text-lg font-medium text-gray-800 dark:text-white">
+            Donation History (<span x-text="donations.length"></span>)
+          </h3>
+          <p class="text-sm text-gray-500 dark:text-gray-400">
+            Newest first. For cheques you see the cheque image and can confirm or reject it. For other
+            payments you see the receipt link.
+          </p>
+        </div>
+        <div class="p-4 sm:p-6">
+          <p
+            x-show="!loading && donations.length === 0"
+            class="text-sm text-gray-500 dark:text-gray-400"
+          >
+            No donations found for this donor.
+          </p>
+
+          <div class="custom-scrollbar overflow-x-auto" x-show="donations.length > 0">
+            <table class="w-full table-auto">
+              <thead>
+                <tr class="border-b border-gray-200 dark:border-gray-800">
+                  <template
+                    x-for="h in ['Date', 'Amount', 'Method', 'Status', 'Frequency', 'Reference', 'Proof']"
+                    :key="h"
+                  >
+                    <th
+                      class="px-3 py-2 text-left text-xs font-medium whitespace-nowrap text-gray-500 dark:text-gray-400"
+                      x-text="h"
+                    ></th>
+                  </template>
+                </tr>
+              </thead>
+              <template x-for="g in donations" :key="g.id">
+                <tbody class="border-b border-gray-200 dark:border-gray-800">
+                  <tr>
+                    <td
+                      class="px-3 py-2.5 text-sm whitespace-nowrap text-gray-700 dark:text-gray-400"
+                      x-text="g.donated_label"
+                    ></td>
+                    <td
+                      class="px-3 py-2.5 text-sm font-medium whitespace-nowrap text-gray-800 dark:text-white/90"
+                      x-text="'$' + money(g.amount)"
+                    ></td>
+                    <td class="px-3 py-2.5 text-sm text-gray-700 dark:text-gray-400">
+                      <span x-text="methodLabel(g)"></span>
+                    </td>
+                    <td class="px-3 py-2.5">
+                      <span
+                        class="text-theme-xs rounded-full px-2 py-0.5 font-medium"
+                        :class="statusClass(g.payment_status)"
+                        x-text="g.payment_status"
+                      ></span>
+                    </td>
+                    <td
+                      class="px-3 py-2.5 text-sm text-gray-700 dark:text-gray-400"
+                      x-text="g.frequency || '-'"
+                    ></td>
+                    <td class="px-3 py-2.5 text-xs text-gray-500 dark:text-gray-400">
+                      <div x-text="g.ref || '-'"></div>
+                      <div x-show="g.transaction_id" x-text="g.transaction_id"></div>
+                    </td>
+                    <td class="px-3 py-2.5 text-sm">
+                      <div class="flex flex-col items-start gap-1">
+                        <!-- Cheque image / pdf -->
+                        <template x-if="g.is_cheque && g.cheque_url">
+                          <div>
+                            <template x-if="!isPdf(g.cheque_url)">
+                              <button type="button" @click="lightbox = g.cheque_url" title="View cheque">
+                                <img
+                                  :src="g.cheque_url"
+                                  alt="Cheque"
+                                  class="h-14 w-24 rounded-lg border border-gray-200 object-cover dark:border-gray-700"
+                                />
+                              </button>
+                            </template>
+                            <template x-if="isPdf(g.cheque_url)">
+                              <a
+                                :href="g.cheque_url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="text-brand-500 underline"
+                              >Open cheque PDF</a>
+                            </template>
+                          </div>
+                        </template>
+                        <span
+                          x-show="g.is_cheque && !g.cheque_url"
+                          class="text-xs text-gray-400"
+                        >No cheque image</span>
+                        <!-- Receipt link -->
+                        <a
+                          x-show="safeUrl(g.receipt_url)"
+                          :href="safeUrl(g.receipt_url)"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="text-brand-500 underline"
+                        >View receipt</a>
+                        <span
+                          x-show="!g.is_cheque && !safeUrl(g.receipt_url)"
+                          class="text-xs text-gray-400"
+                        >-</span>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Cheque: confirm / change status -->
+                  <tr x-show="g.is_cheque">
+                    <td colspan="7" class="px-3 pb-3">
+                      <div class="flex flex-wrap items-center gap-2 rounded-lg bg-gray-50 px-3 py-2 dark:bg-white/[0.03]">
+                        <span class="text-xs font-medium text-gray-600 dark:text-gray-400">Cheque status</span>
+                        <select
+                          x-model="statusDrafts[g.id]"
+                          class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-9 rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+                        >
+                          <option value="pending">Pending</option>
+                          <option value="completed">Confirmed (completed)</option>
+                          <option value="failed">Rejected (failed)</option>
+                        </select>
+                        <button
+                          type="button"
+                          @click="saveStatus(g)"
+                          :disabled="busyKey === 'g' + g.id || statusDrafts[g.id] === g.payment_status"
+                          class="bg-success-500 hover:bg-success-600 rounded-lg px-3 py-1.5 text-xs font-medium text-white disabled:opacity-60"
+                          x-text="busyKey === 'g' + g.id ? 'Saving...' : 'Update status'"
+                        ></button>
+                        <span x-show="rowErrors['g' + g.id]" x-text="rowErrors['g' + g.id]" class="text-error-500 text-xs"></span>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <!-- Notes -->
+                  <tr x-show="g.donation_reason || g.message">
+                    <td colspan="7" class="px-3 pb-3 text-xs text-gray-500 dark:text-gray-400">
+                      <div x-show="g.donation_reason"><b>Reason:</b> <span x-text="g.donation_reason"></span></div>
+                      <div x-show="g.message"><b>Message:</b> <span x-text="g.message"></span></div>
+                    </td>
+                  </tr>
+                </tbody>
+              </template>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Cheque image viewer -->
+  <template x-if="lightbox">
+    <div
+      class="fixed inset-0 z-[99999] flex items-center justify-center bg-black/70 p-4"
+      @click="lightbox = ''"
+      @keydown.escape.window="lightbox = ''"
+    >
+      <div class="max-h-full max-w-3xl" @click.stop>
+        <img :src="lightbox" alt="Cheque" class="max-h-[85vh] rounded-xl bg-white" />
+        <div class="mt-3 flex justify-end gap-3">
+          <a
+            :href="lightbox"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="rounded-lg bg-white px-4 py-2 text-sm font-medium text-gray-700"
+          >Open in new tab</a>
+          <button
+            type="button"
+            @click="lightbox = ''"
+            class="rounded-lg bg-white px-4 py-2 text-sm font-medium text-gray-700"
+          >Close</button>
+        </div>
+      </div>
+    </div>
+  </template>
+</div>
+
+<script>
+  function donorDetailHq() {
+    // same rules as donors-hq.html
+    const IS_DEV =
+      (window.location.port !== "" && window.location.port !== "80") ||
+      !/(^|\.)cuftw\.org$/i.test(window.location.hostname);
+    const API = IS_DEV
+      ? "/cuw-api/donor_detail_hq_api.php"
+      : "../donor_detail_hq_api.php";
+    const SIGNIN_PAGE = "signin.html";
+    const DASHBOARD_URL = IS_DEV
+      ? "https://cuftw.org/cuwapp/dashboard.php"
+      : "../dashboard.php";
+
+    return {
+      donorId: parseInt(new URLSearchParams(window.location.search).get("id"), 10) || 0,
+      me: "",
+      csrf: "",
+      donor: null,
+      summary: { total: 0, count: 0, average: 0, pending: 0, first: null, last: null },
+      donations: [],
+      statusDrafts: {},
+      rowErrors: {},
+      busyKey: null,
+      lightbox: "",
+
+      error: "",
+      flash: "",
+      forbidden: false,
+      loading: true,
+      dashboardUrl: DASHBOARD_URL,
+
+      init() {
+        if (!this.donorId) {
+          this.loading = false;
+          this.error = "No donor selected. Go back to the donors list and click a donor name.";
+          return;
+        }
+        this.load();
+      },
+
+      async request(action, { query = {}, body = null } = {}) {
+        const qs = new URLSearchParams({ action, ...query });
+        const opts = {
+          credentials: "include",
+          headers: { "X-Requested-With": "XMLHttpRequest" },
+        };
+        if (body) {
+          opts.method = "POST";
+          opts.headers["Content-Type"] = "application/json";
+          opts.body = JSON.stringify({ csrf: this.csrf, ...body });
+        }
+        const response = await fetch(API + "?" + qs, opts);
+        const result = await response.json().catch(() => null);
+        return { status: response.status, result };
+      },
+
+      async load() {
+        this.loading = true;
+        try {
+          const { status, result } = await this.request("detail", {
+            query: { id: this.donorId },
+          });
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return;
+          }
+          if (!result || !result.success) {
+            this.error =
+              (result && result.message) ||
+              "Could not load the page. Check browser console (F12).";
+            return;
+          }
+          const d = result.data;
+          this.me = d.me;
+          this.csrf = d.csrf;
+          this.donor = d.donor;
+          this.summary = d.summary;
+          this.donations = d.donations;
+          this.statusDrafts = {};
+          d.donations.forEach((g) => (this.statusDrafts[g.id] = g.payment_status));
+          this.rowErrors = {};
+        } catch (e) {
+          console.error("DONOR DETAIL LOAD ERROR:", e);
+          this.error = "Unable to connect to server. Check browser console (F12).";
+        } finally {
+          this.loading = false;
+        }
+      },
+
+      async saveStatus(g) {
+        const key = "g" + g.id;
+        this.rowErrors[key] = "";
+        const wanted = this.statusDrafts[g.id];
+        if (wanted === "completed" && !confirm("Confirm this cheque? It will be counted in the donor's total.")) {
+          return;
+        }
+        this.busyKey = key;
+        try {
+          const { status, result } = await this.request("update_status", {
+            body: { donor_id: this.donorId, id: g.id, status: wanted },
+          });
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return;
+          }
+          if (!result || !result.success) {
+            this.rowErrors[key] =
+              (result && result.message) || "Something went wrong. Please try again";
+            return;
+          }
+          this.flash = result.message;
+          this.error = "";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          setTimeout(() => (this.flash = ""), 6000);
+          await this.load();
+        } catch (e) {
+          console.error("DONOR DETAIL ERROR:", e);
+          this.rowErrors[key] = "Unable to connect to server.";
+        } finally {
+          this.busyKey = null;
+        }
+      },
+
+      // ---- helpers
+      money(v) {
+        return Number(v || 0).toLocaleString(undefined, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+      },
+      // only http(s) links are ever put into an href
+      safeUrl(u) {
+        return u && /^https?:\/\//i.test(String(u).trim()) ? String(u).trim() : null;
+      },
+      isPdf(u) {
+        return /\.pdf($|\?)/i.test(String(u || ""));
+      },
+      methodLabel(g) {
+        const m = g.payment_method ? g.payment_method.replace(/_/g, " ") : "-";
+        const card = g.card_last4
+          ? " (" + (g.card_brand ? g.card_brand + " " : "") + "•••• " + g.card_last4 + ")"
+          : "";
+        return m + card;
+      },
+      statusClass(s) {
+        if (s === "completed") return "bg-success-50 text-success-600 dark:bg-success-500/15";
+        if (s === "pending") return "bg-warning-50 text-warning-600 dark:bg-warning-500/15";
+        return "bg-error-50 text-error-600 dark:bg-error-500/15";
+      },
+    };
+  }
+</script>
