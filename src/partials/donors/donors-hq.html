@@ -350,7 +350,7 @@
                 ></td>
                 <td class="px-3 py-2.5">
                   <div class="flex items-center gap-2">
-                    <select
+                    <!-- <select
                       x-model.number="typeDrafts[d.id]"
                       class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-10 min-w-[150px] rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
                     >
@@ -367,7 +367,27 @@
                           class="text-gray-700 dark:bg-gray-900 dark:text-gray-400"
                         ></option>
                       </template>
-                    </select>
+                    </select> -->
+                    <select
+  x-model.number="typeDrafts[d.id]"
+  class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-10 min-w-[150px] rounded-lg border border-gray-300 bg-transparent px-3 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+>
+  <option
+    :value="0"
+    :selected="!typeDrafts[d.id]"
+    class="text-gray-700 dark:bg-gray-900 dark:text-gray-400"
+  >
+    Unassigned
+  </option>
+  <template x-for="t in types" :key="t.id">
+    <option
+      :value="t.id"
+      :selected="Number(typeDrafts[d.id]) === t.id"
+      x-text="t.name + (t.active ? '' : ' (hidden)')"
+      class="text-gray-700 dark:bg-gray-900 dark:text-gray-400"
+    ></option>
+  </template>
+</select>
                     <button
                       type="button"
                       @click="saveDonorType(d)"
