@@ -466,11 +466,12 @@
           </li>
 
           <!-- ===== Spiritual Ministry ===== -->
-          <li>
+          <li x-init="if (['devotions', 'prayerGoals'].includes(page)) selected = 'SPIRITUAL'">
             <a
               href="#"
               @click.prevent="selected = (selected === 'SPIRITUAL' ? '':'SPIRITUAL')"
               class="menu-item group"
+              :aria-expanded="selected === 'SPIRITUAL'"
               :class=" (selected === 'SPIRITUAL') || (page === 'devotions' || page === 'prayerGoals') ? 'menu-item-active' : 'menu-item-inactive'"
             >
               <svg
@@ -541,7 +542,8 @@
                   <a
                     href="devotions.html"
                     class="menu-dropdown-item group"
-                    :class="page === 'devotions' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'"
+                    :class="page === `devotions` ? `menu-dropdown-item-active` : `menu-dropdown-item-inactive`"
+                    :aria-current="page === `devotions` ? `page` : null"
                   >
                     Devotions
                     <!-- <span class="absolute right-3 flex items-center gap-1">
@@ -558,7 +560,8 @@
                   <a
                     href="prayergoals.html"
                     class="menu-dropdown-item group"
-                    :class="page === 'prayerGoals' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'"
+                    :class="page === `prayerGoals` ? `menu-dropdown-item-active` : `menu-dropdown-item-inactive`"
+                    :aria-current="page === `prayerGoals` ? `page` : null"
                   >
                     Prayer Goals
                   </a>
@@ -569,11 +572,12 @@
           </li>
 
           <!-- ===== Community Engagement ===== -->
-          <li>
+          <li x-init="if (['suggestionsAdmin', 'suggestionSettings'].includes(page)) selected = 'COMMUNITY'">
             <a
               href="#"
               @click.prevent="selected = (selected === 'COMMUNITY' ? '':'COMMUNITY')"
               class="menu-item group"
+              :aria-expanded="selected === 'COMMUNITY'"
               :class=" (selected === 'COMMUNITY') || (page === 'suggestionsAdmin' || page === 'suggestionSettings') ? 'menu-item-active' : 'menu-item-inactive'"
             >
               <svg
@@ -632,7 +636,8 @@
                   <a
                     href="suggestions.html"
                     class="menu-dropdown-item group"
-                    :class="page === 'suggestionsAdmin' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'"
+                    :class="page === `suggestionsAdmin` ? `menu-dropdown-item-active` : `menu-dropdown-item-inactive`"
+                    :aria-current="page === `suggestionsAdmin` ? `page` : null"
                   >
                     Suggestions
                   </a>
@@ -641,7 +646,8 @@
                   <a
                     href="suggestions_settings.html"
                     class="menu-dropdown-item group"
-                    :class="page === 'suggestionSettings' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'"
+                    :class="page === `suggestionSettings` ? `menu-dropdown-item-active` : `menu-dropdown-item-inactive`"
+                    :aria-current="page === `suggestionSettings` ? `page` : null"
                   >
                     Suggestion Settings
                   </a>
@@ -652,11 +658,12 @@
           </li>
 
           <!-- ===== Finance &amp; Fundraising ===== -->
-          <li>
+          <li x-init="if (['financeHq', 'donorsHq'].includes(page)) selected = 'FINANCE'">
             <a
               href="#"
               @click.prevent="selected = (selected === 'FINANCE' ? '':'FINANCE')"
               class="menu-item group"
+              :aria-expanded="selected === 'FINANCE'"
               :class=" (selected === 'FINANCE') || (page === 'financeHq' || page === 'donorsHq') ? 'menu-item-active' : 'menu-item-inactive'"
             >
               <svg
@@ -715,7 +722,8 @@
                   <a
                     href="finance_hq.html"
                     class="menu-dropdown-item group"
-                    :class="page === 'financeHq' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'"
+                    :class="page === `financeHq` ? `menu-dropdown-item-active` : `menu-dropdown-item-inactive`"
+                    :aria-current="page === `financeHq` ? `page` : null"
                   >
                     Headquarters Finance
                   </a>
@@ -724,7 +732,8 @@
                   <a
                     href="donors_hq.html"
                     class="menu-dropdown-item group"
-                    :class="page === 'donorsHq' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'"
+                    :class="page === `donorsHq` ? `menu-dropdown-item-active` : `menu-dropdown-item-inactive`"
+                    :aria-current="page === `donorsHq` ? `page` : null"
                   >
                     Headquarters Donors
                   </a>
@@ -735,11 +744,12 @@
           </li>
 
           <!-- ===== Media &amp; Communications ===== -->
-          <li>
+          <li x-init="if (['socialPostsHq'].includes(page)) selected = 'MEDIA'">
             <a
               href="#"
               @click.prevent="selected = (selected === 'MEDIA' ? '':'MEDIA')"
               class="menu-item group"
+              :aria-expanded="selected === 'MEDIA'"
               :class=" (selected === 'MEDIA') || (page === 'socialPostsHq') ? 'menu-item-active' : 'menu-item-inactive'"
             >
               <svg
@@ -798,7 +808,8 @@
                   <a
                     href="social_posts_hq.html"
                     class="menu-dropdown-item group"
-                    :class="page === 'socialPostsHq' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'"
+                    :class="page === `socialPostsHq` ? `menu-dropdown-item-active` : `menu-dropdown-item-inactive`"
+                    :aria-current="page === `socialPostsHq` ? `page` : null"
                   >
                     Headquarters Social Posts
                   </a>
@@ -809,11 +820,12 @@
           </li>
 
           <!-- ===== Resource &amp; Approval Management ===== -->
-          <li>
+          <li x-init="if (['designResourcesHq'].includes(page)) selected = 'RESOURCE'">
             <a
               href="#"
               @click.prevent="selected = (selected === 'RESOURCE' ? '':'RESOURCE')"
               class="menu-item group"
+              :aria-expanded="selected === 'RESOURCE'"
               :class=" (selected === 'RESOURCE') || (page === 'designResourcesHq') ? 'menu-item-active' : 'menu-item-inactive'"
             >
               <svg
@@ -872,7 +884,8 @@
                   <a
                     href="design-resources-hq.html"
                     class="menu-dropdown-item group"
-                    :class="page === 'designResourcesHq' ? 'menu-dropdown-item-active' : 'menu-dropdown-item-inactive'"
+                    :class="page === `designResourcesHq` ? `menu-dropdown-item-active` : `menu-dropdown-item-inactive`"
+                    :aria-current="page === `designResourcesHq` ? `page` : null"
                   >
                     Design Resource Approvals
                   </a>
