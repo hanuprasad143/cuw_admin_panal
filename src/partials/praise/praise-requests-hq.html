@@ -1,1 +1,618 @@
 
+<div class="space-y-6" x-data="praiseRequestsHq()">
+  <!-- Messages -->
+  <template x-if="forbidden">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+    >
+      Headquarters (Super Admin) only.
+      <a class="underline" :href="dashboardUrl">Go to your dashboard</a>
+    </div>
+  </template>
+  <template x-if="error">
+    <div
+      class="border-error-200 bg-error-50 text-error-600 rounded-lg border px-4 py-3 text-sm"
+      x-text="error"
+    ></div>
+  </template>
+  <template x-if="flash">
+    <div
+      class="rounded-lg border px-4 py-3 text-sm"
+      :class="'border-success-200 bg-success-50 text-success-600'"
+      x-text="flash"
+    ></div>
+  </template>
+
+  <div x-show="!forbidden" class="space-y-6">
+    <div
+      class="rounded-2xl border border-gray-200 bg-white px-6 py-4 dark:border-gray-800 dark:bg-white/[0.03]"
+    >
+      <p class="text-sm text-gray-500 dark:text-gray-400">
+        Signed in as
+        <b class="text-gray-800 dark:text-white/90" x-text="me"></b>. These are
+        Praise / Prayer requests sent to Headquarters.
+      </p>
+    </div>
+
+    <!-- Tabs + county filter -->
+    <div
+      class="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white px-6 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-gray-800 dark:bg-white/[0.03]"
+    >
+      <div class="flex flex-wrap gap-2">
+        <template x-for="t in tabs" :key="t.key">
+          <button
+            type="button"
+            @click="setView(t.key)"
+            :class="view === t.key
+              ? 'bg-brand-500 border-brand-500 text-white'
+              : 'border-brand-500 text-brand-500 hover:bg-brand-50 dark:hover:bg-brand-500/10'"
+            class="rounded-full border px-4 py-1.5 text-sm font-medium transition"
+            x-text="t.key === 'all' ? t.label : t.label + ' (' + (counts[t.key] || 0) + ')'"
+          ></button>
+        </template>
+      </div>
+      <div class="relative z-20 bg-transparent sm:w-64">
+        <select
+          x-model="countyFilter"
+          @change="load()"
+          class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full appearance-none rounded-lg border border-gray-300 bg-transparent bg-none px-4 py-2.5 pr-11 text-sm text-gray-800 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90"
+        >
+          <option
+            value=""
+            class="text-gray-700 dark:bg-gray-900 dark:text-gray-400"
+          >
+            All counties
+          </option>
+          <template x-for="c in counties" :key="c">
+            <option
+              :value="c"
+              x-text="c"
+              class="text-gray-700 dark:bg-gray-900 dark:text-gray-400"
+            ></option>
+          </template>
+        </select>
+        <span
+          class="pointer-events-none absolute top-1/2 right-4 z-30 -translate-y-1/2 text-gray-700 dark:text-gray-400"
+        >
+          <svg
+            class="stroke-current"
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="M4.79175 7.396L10.0001 12.6043L15.2084 7.396"
+              stroke=""
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
+      </div>
+    </div>
+
+
+    <!-- Search + date range (calendar) -->
+    <div
+      class="grid grid-cols-1 gap-3 rounded-2xl border border-gray-200 bg-white px-6 py-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-gray-800 dark:bg-white/[0.03]"
+    >
+      <div class="lg:col-span-2">
+        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Search</label>
+        <input
+          type="text"
+          x-model="search"
+          @input.debounce.400ms="load()"
+          placeholder="Request text, name, email, user ID or county..."
+          class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 h-11 w-full rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+        />
+      </div>
+      <div class="lg:col-span-2">
+        <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Sent between</label>
+        <div class="relative">
+          <input
+            x-ref="rangePicker"
+            readonly
+            class="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-11 pr-4 text-theme-sm font-medium text-gray-700 shadow-theme-xs focus:outline-hidden focus:ring-0 focus-visible:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
+            placeholder="Select dates"
+          />
+          <div class="pointer-events-none absolute inset-0 left-4 flex items-center right-auto">
+            <svg class="fill-gray-700 dark:fill-gray-400" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.66683 1.54199C7.08104 1.54199 7.41683 1.87778 7.41683 2.29199V3.00033H12.5835V2.29199C12.5835 1.87778 12.9193 1.54199 13.3335 1.54199C13.7477 1.54199 14.0835 1.87778 14.0835 2.29199V3.00033L15.4168 3.00033C16.5214 3.00033 17.4168 3.89576 17.4168 5.00033V7.50033V15.8337C17.4168 16.9382 16.5214 17.8337 15.4168 17.8337H4.5835C3.47893 17.8337 2.5835 16.9382 2.5835 15.8337V7.50033V5.00033C2.5835 3.89576 3.47893 3.00033 4.5835 3.00033L5.91683 3.00033V2.29199C5.91683 1.87778 6.25262 1.54199 6.66683 1.54199ZM6.66683 4.50033H4.5835C4.30735 4.50033 4.0835 4.72418 4.0835 5.00033V6.75033H15.9168V5.00033C15.9168 4.72418 15.693 4.50033 15.4168 4.50033H13.3335H6.66683ZM15.9168 8.25033H4.0835V15.8337C4.0835 16.1098 4.30735 16.3337 4.5835 16.3337H15.4168C15.693 16.3337 15.9168 16.1098 15.9168 15.8337V8.25033Z" fill=""/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="sm:col-span-2 lg:col-span-4" x-show="search || dateFrom || dateTo || countyFilter">
+        <button
+          type="button"
+          @click="clearFilters()"
+          class="text-sm font-medium text-brand-500 hover:underline"
+        >
+          Clear search and filters
+        </button>
+      </div>
+    </div>
+
+    <p x-show="loading" class="text-sm text-gray-500 dark:text-gray-400">
+      Loading requests...
+    </p>
+    <div
+      x-show="!loading && !forbidden && requests.length === 0"
+      class="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-400"
+      x-text="view === 'pending' ? 'Nothing is waiting for Headquarters.' : 'No requests found.'"
+    ></div>
+
+    <!-- Requests -->
+    <template x-for="r in requests" :key="r.id">
+      <div
+        class="rounded-2xl border bg-white p-5 dark:bg-white/[0.03]"
+        :class="r.status === 'pending' ? 'border-brand-500' : 'border-gray-200 dark:border-gray-800'"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3
+              class="text-base font-semibold text-gray-800 dark:text-white/90"
+              x-text="r.type"
+            ></h3>
+            <span
+              class="text-theme-xs bg-brand-50 text-brand-600 dark:bg-brand-500/15 rounded-full px-2.5 py-0.5 font-medium"
+              >Headquarters</span
+            >
+            <span
+              x-show="r.is_urgent"
+              class="text-theme-xs bg-error-50 text-error-600 dark:bg-error-500/15 rounded-full px-2.5 py-0.5 font-medium"
+              >Urgent</span
+            >
+          </div>
+          <span
+            class="text-theme-xs rounded-full px-2.5 py-0.5 font-medium capitalize"
+            :class="pillClass(r.status)"
+            x-text="r.status"
+          ></span>
+        </div>
+
+        <p
+          class="mt-3 text-sm leading-relaxed whitespace-pre-wrap text-gray-800 dark:text-white/90"
+          x-text="r.request_text"
+        ></p>
+
+        <template x-if="r.image">
+          <a :href="mediaUrl(r.image)" target="_blank" rel="noopener">
+            <img
+              :src="mediaUrl(r.image)"
+              alt=""
+              class="mt-3 max-h-64 max-w-full rounded-lg"
+            />
+          </a>
+        </template>
+        <template x-if="r.video">
+          <video
+            :src="mediaUrl(r.video)"
+            controls
+            preload="metadata"
+            class="mt-3 max-h-64 max-w-full rounded-lg"
+          ></video>
+        </template>
+
+        <div class="mt-3 space-y-1 text-sm text-gray-500 dark:text-gray-400">
+          <p>
+            <b class="text-gray-700 dark:text-gray-300">Submitted by:</b>
+            <span x-text="r.submitted_by_name + ' (' + r.submitted_by_role + ')'"></span>
+          </p>
+          <p>
+            <b class="text-gray-700 dark:text-gray-300">User ID:</b>
+            <span x-text="r.submitted_by_user_id"></span>
+            &middot;
+            <b class="text-gray-700 dark:text-gray-300">Email:</b>
+            <span x-text="r.submitted_by_email"></span>
+          </p>
+          <p>
+            <b class="text-gray-700 dark:text-gray-300">County:</b>
+            <span x-text="r.county_name || '-'"></span>
+          </p>
+          <p>
+            <b class="text-gray-700 dark:text-gray-300">Sent:</b>
+            <span x-text="r.created_at"></span>
+            <template x-if="r.expiration_date">
+              <span>
+                &middot;
+                <b class="text-gray-700 dark:text-gray-300">Expires:</b>
+                <span x-text="r.expiration_date"></span>
+              </span>
+            </template>
+          </p>
+        </div>
+
+        <!-- Change expiry date -->
+        <div
+          x-show="r.status !== 'rejected'"
+          class="mt-4 rounded-lg border border-gray-200 p-3 dark:border-gray-800"
+        >
+          <label class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400">Change expiry date</label>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative w-56">
+              <input
+                x-init="initDate($el, r)"
+                readonly
+                class="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-11 pr-4 text-theme-sm font-medium text-gray-700 shadow-theme-xs focus:outline-hidden focus:ring-0 focus-visible:outline-hidden dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
+                placeholder="Select date"
+              />
+              <div class="pointer-events-none absolute inset-0 left-4 flex items-center right-auto">
+                <svg class="fill-gray-700 dark:fill-gray-400" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" clip-rule="evenodd" d="M6.66683 1.54199C7.08104 1.54199 7.41683 1.87778 7.41683 2.29199V3.00033H12.5835V2.29199C12.5835 1.87778 12.9193 1.54199 13.3335 1.54199C13.7477 1.54199 14.0835 1.87778 14.0835 2.29199V3.00033L15.4168 3.00033C16.5214 3.00033 17.4168 3.89576 17.4168 5.00033V7.50033V15.8337C17.4168 16.9382 16.5214 17.8337 15.4168 17.8337H4.5835C3.47893 17.8337 2.5835 16.9382 2.5835 15.8337V7.50033V5.00033C2.5835 3.89576 3.47893 3.00033 4.5835 3.00033L5.91683 3.00033V2.29199C5.91683 1.87778 6.25262 1.54199 6.66683 1.54199ZM6.66683 4.50033H4.5835C4.30735 4.50033 4.0835 4.72418 4.0835 5.00033V6.75033H15.9168V5.00033C15.9168 4.72418 15.693 4.50033 15.4168 4.50033H13.3335H6.66683ZM15.9168 8.25033H4.0835V15.8337C4.0835 16.1098 4.30735 16.3337 4.5835 16.3337H15.4168C15.693 16.3337 15.9168 16.1098 15.9168 15.8337V8.25033Z" fill=""/></svg>
+              </div>
+            </div>
+            <button
+              type="button"
+              @click="saveDate(r, false)"
+              :disabled="busyId === r.id"
+              class="bg-brand-500 hover:bg-brand-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+            >
+              Save date
+            </button>
+            <button
+              type="button"
+              x-show="r.expiration_date"
+              @click="saveDate(r, true)"
+              :disabled="busyId === r.id"
+              class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-white/5"
+            >
+              Remove expiry
+            </button>
+          </div>
+          <p
+            x-show="dateErrors[r.id]"
+            x-text="dateErrors[r.id]"
+            class="text-error-500 mt-1 text-xs"
+          ></p>
+        </div>
+
+        <!-- Decision info -->
+        <p
+          x-show="r.status === 'approved'"
+          class="border-success-500 bg-success-50 text-success-600 mt-3 rounded-md border-l-[3px] px-3 py-2 text-sm"
+          x-text="'Approved by ' + r.decided_by_name + ' (' + r.decided_by_role + ') | ' + r.decided_at"
+        ></p>
+        <div
+          x-show="r.status === 'rejected'"
+          class="border-error-500 bg-error-50 text-error-600 mt-3 rounded-md border-l-[3px] px-3 py-2 text-sm"
+        >
+          <p
+            x-text="'Rejected by ' + r.decided_by_name + ' (' + r.decided_by_role + ') | ' + r.decided_at"
+          ></p>
+          <p x-show="r.reject_reason" x-text="'Reason: ' + r.reject_reason"></p>
+        </div>
+
+        <!-- Decision -->
+        <div x-show="r.status === 'pending'" class="mt-4">
+          <label
+            class="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-400"
+            >Reason (required to reject)</label
+          >
+          <textarea
+            rows="2"
+            maxlength="255"
+            x-model="drafts[r.id]"
+            placeholder="Write a reason..."
+            class="dark:bg-dark-900 shadow-theme-xs focus:border-brand-300 focus:ring-brand-500/10 w-full resize-y rounded-lg border border-gray-300 bg-transparent px-4 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:ring-3 focus:outline-hidden dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:placeholder:text-white/30"
+          ></textarea>
+          <p
+            x-show="cardErrors[r.id]"
+            x-text="cardErrors[r.id]"
+            class="text-error-500 mt-1 text-xs"
+          ></p>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              @click="decide(r, 'approve')"
+              :disabled="busyId === r.id"
+              class="bg-success-500 hover:bg-success-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+            >
+              Approve
+            </button>
+            <button
+              type="button"
+              @click="decide(r, 'reject')"
+              :disabled="busyId === r.id"
+              class="bg-error-500 hover:bg-error-600 rounded-lg px-4 py-2.5 text-sm font-medium text-white disabled:opacity-60"
+            >
+              Reject
+            </button>
+          </div>
+        </div>
+      </div>
+    </template>
+  </div>
+</div>
+
+<script>
+  function praiseRequestsHq() {
+    // dev server: webpack proxy -> PHP backend ; hosted next to the PHP files: relative paths
+    const IS_DEV =
+      (window.location.port !== "" && window.location.port !== "80") ||
+      !/(^|\.)cuftw\.org$/i.test(window.location.hostname);
+    const API = IS_DEV
+      ? "/cuw-api/praise_requests_hq_api.php"
+      : "../praise_requests_hq_api.php";
+    const CUW_BASE_URL = "https://cuftw.org/cuwapp";
+    const FILE_BASE = IS_DEV ? "https://cuftw.org/cuwapp/" : "../";
+    const SIGNIN_PAGE = "signin.html";
+    const DASHBOARD_URL = IS_DEV
+      ? "https://cuftw.org/cuwapp/dashboard.php"
+      : "../dashboard.php";
+
+    return {
+      me: "",
+      csrf: "",
+      counties: [],
+      requests: [],
+      counts: { pending: 0, approved: 0, rejected: 0 },
+      tabs: [
+        { key: "pending", label: "Pending" },
+        { key: "approved", label: "Approved" },
+        { key: "rejected", label: "Rejected" },
+        { key: "all", label: "All" },
+      ],
+      view: "pending",
+      countyFilter: "",
+      search: "",
+      dateFrom: "",
+      dateTo: "",
+      dateDrafts: {},
+      dateFps: {},
+      rangeFp: null,
+      dateErrors: {},
+
+      drafts: {},
+      cardErrors: {},
+      busyId: null,
+
+      error: "",
+      flash: "",
+      forbidden: false,
+      loading: true,
+      dashboardUrl: DASHBOARD_URL,
+
+      init() {
+        this.load();
+        this.$nextTick(() => this.initRange());
+      },
+
+      pickerBase() {
+        return {
+          static: true,
+          monthSelectorType: "static",
+          prevArrow:
+            '<svg class="stroke-current" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15.25 6L9 12.25L15.25 18.5" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+          nextArrow:
+            '<svg class="stroke-current" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8.75 19L15 12.75L8.75 6.5" stroke="" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+          onReady(selectedDates, dateStr, instance) {
+            if (instance.calendarContainer)
+              instance.calendarContainer.classList.add("flatpickr-right");
+          },
+        };
+      },
+
+      // range picker for "Sent between" (same look as the dashboard date picker)
+      initRange() {
+        if (!window.flatpickr || !this.$refs.rangePicker) return;
+        const self = this;
+        this.rangeFp = window.flatpickr(this.$refs.rangePicker, {
+          ...this.pickerBase(),
+          mode: "range",
+          dateFormat: "M j, Y",
+          onChange(dates, dateStr, instance) {
+            instance.element.value = dateStr.replace(" to ", " - ");
+            if (dates.length === 2) {
+              self.dateFrom = instance.formatDate(dates[0], "Y-m-d");
+              self.dateTo = instance.formatDate(dates[1], "Y-m-d");
+              self.load();
+            } else if (dates.length === 0) {
+              self.dateFrom = "";
+              self.dateTo = "";
+              self.load();
+            }
+          },
+        });
+      },
+
+      // single date picker for one request's expiry date
+      initDate(el, r) {
+        if (!window.flatpickr) return;
+        const self = this;
+        this.dateFps[r.id] = window.flatpickr(el, {
+          ...this.pickerBase(),
+          dateFormat: "Y-m-d",
+          altInput: true,
+          altFormat: "M j, Y",
+          altInputClass: el.className,
+          defaultDate: this.dateDrafts[r.id] || null,
+          onChange(dates, dateStr) {
+            self.dateDrafts[r.id] = dateStr;
+          },
+        });
+      },
+
+
+      async request(action, { query = {}, body = null } = {}) {
+        const qs = new URLSearchParams({ action, ...query });
+        const opts = {
+          credentials: "include",
+          headers: { "X-Requested-With": "XMLHttpRequest" },
+        };
+        if (body) {
+          opts.method = "POST";
+          opts.headers["Content-Type"] = "application/json";
+          opts.body = JSON.stringify({ csrf: this.csrf, ...body });
+        }
+        const response = await fetch(API + "?" + qs, opts);
+        const result = await response.json().catch(() => null);
+        return { status: response.status, result };
+      },
+
+      async load() {
+        this.loading = true;
+        try {
+          const { status, result } = await this.request("list", {
+            query: {
+              view: this.view,
+              county: this.countyFilter,
+              q: this.search.trim(),
+              date_from: this.dateFrom,
+              date_to: this.dateTo,
+            },
+          });
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return;
+          }
+          if (!result || !result.success) {
+            this.error =
+              (result && result.message) ||
+              "Could not load the requests. Check browser console (F12).";
+            return;
+          }
+          const d = result.data;
+          this.me = d.me;
+          this.csrf = d.csrf;
+          this.counties = d.counties;
+          this.requests = d.requests;
+          this.counts = d.counts;
+          this.cardErrors = {};
+          this.dateErrors = {};
+          this.dateDrafts = {};
+          d.requests.forEach((r) => {
+            this.dateDrafts[r.id] = String(r.expiration_date || "").slice(0, 10);
+          });
+          this.$nextTick(() => {
+            d.requests.forEach((r) => {
+              const fp = this.dateFps[r.id];
+              if (fp) fp.setDate(this.dateDrafts[r.id] || null, false);
+            });
+          });
+          this.error = "";
+        } catch (e) {
+          console.error("PRAISE REQUESTS HQ LOAD ERROR:", e);
+          this.error =
+            "Unable to connect to server. Check browser console (F12).";
+        } finally {
+          this.loading = false;
+        }
+      },
+
+      clearFilters() {
+        this.search = "";
+        this.dateFrom = "";
+        this.dateTo = "";
+        this.countyFilter = "";
+        if (this.rangeFp) this.rangeFp.clear(false);
+        this.load();
+      },
+
+      async saveDate(r, remove) {
+        const value = remove ? "" : (this.dateDrafts[r.id] || "").trim();
+        this.dateErrors[r.id] = "";
+        if (!remove && value === "") {
+          this.dateErrors[r.id] = "Pick a date first";
+          return;
+        }
+        this.busyId = r.id;
+        try {
+          const { status, result } = await this.request("set_date", {
+            body: { id: r.id, expiration_date: value },
+          });
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return;
+          }
+          if (!result || !result.success) {
+            this.dateErrors[r.id] =
+              (result && result.message) ||
+              "Something went wrong. Please try again";
+            return;
+          }
+          this.flash = result.message;
+          this.error = "";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          setTimeout(() => (this.flash = ""), 6000);
+          await this.load();
+        } catch (e) {
+          console.error("PRAISE REQUESTS HQ DATE ERROR:", e);
+          this.dateErrors[r.id] = "Unable to connect to server.";
+        } finally {
+          this.busyId = null;
+        }
+      },
+
+      setView(key) {
+        if (this.view === key) return;
+        this.view = key;
+        this.load();
+      },
+
+      pillClass(status) {
+        if (status === "approved")
+          return "bg-success-50 text-success-600 dark:bg-success-500/15";
+        if (status === "rejected")
+          return "bg-error-50 text-error-600 dark:bg-error-500/15";
+        return "bg-warning-50 text-warning-600 dark:bg-warning-500/15";
+      },
+      mediaUrl(path) {
+        path = String(path || "");
+        if (/^(https?:)?\/\//i.test(path)) return path;
+        if (path.startsWith("/")) return IS_DEV ? CUW_BASE_URL + path : path;
+        return FILE_BASE + path;
+      },
+
+      async decide(r, action) {
+        const reason = (this.drafts[r.id] || "").trim();
+        this.cardErrors[r.id] = "";
+        if (action === "reject" && reason === "") {
+          this.cardErrors[r.id] = "Please enter a reason for rejecting";
+          return;
+        }
+        if (!confirm("Are you sure you want to " + action + " this request?"))
+          return;
+        this.busyId = r.id;
+        try {
+          const { status, result } = await this.request(action, {
+            body: { id: r.id, reason },
+          });
+          if (status === 401) {
+            window.location.href = SIGNIN_PAGE;
+            return;
+          }
+          if (status === 403) {
+            this.forbidden = true;
+            return;
+          }
+          if (!result || !result.success) {
+            this.cardErrors[r.id] =
+              (result && result.message) ||
+              "Something went wrong. Please try again";
+            return;
+          }
+          delete this.drafts[r.id];
+          this.flash = result.message;
+          this.error = "";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          setTimeout(() => (this.flash = ""), 6000);
+          await this.load();
+        } catch (e) {
+          console.error("PRAISE REQUESTS HQ ERROR:", e);
+          this.cardErrors[r.id] = "Unable to connect to server.";
+        } finally {
+          this.busyId = null;
+        }
+      },
+    };
+  }
+</script>
