@@ -467,16 +467,16 @@
           </li>
 
           <!-- ===== Spiritual Ministry ===== -->
-          <li x-init="if (['devotions', 'prayerGoals'].includes(page)) selected = 'SPIRITUAL'">
+          <li x-init="if (['devotions', 'prayerGoals','praiseRequestsHq'].includes(page)) selected = 'SPIRITUAL'">
             <a
               href="#"
               @click.prevent="selected = (selected === 'SPIRITUAL' ? '':'SPIRITUAL')"
               class="menu-item group"
               :aria-expanded="selected === 'SPIRITUAL'"
-              :class=" (selected === 'SPIRITUAL') || (page === 'devotions' || page === 'prayerGoals') ? 'menu-item-active' : 'menu-item-inactive'"
+              :class=" (selected === 'SPIRITUAL') || (page === 'devotions' || page === 'prayerGoals' || page === 'praiseRequestsHq') ? 'menu-item-active' : 'menu-item-inactive'"
             >
               <svg
-                :class="(selected === 'SPIRITUAL') || (page === 'devotions' || page === 'prayerGoals') ? 'menu-item-icon-active'  :'menu-item-icon-inactive'"
+                :class="(selected === 'SPIRITUAL') || (page === 'devotions' || page === 'prayerGoals' || page === 'praiseRequestsHq') ? 'menu-item-icon-active'  :'menu-item-icon-inactive'"
                 width="24"
                 height="24"
                 viewBox="0 0 24 24"
@@ -565,6 +565,16 @@
                     :aria-current="page === `prayerGoals` ? `page` : null"
                   >
                     Prayer Goals
+                  </a>
+                </li>
+                       <li>
+                  <a
+                    href="praise-requests-hq.html"
+                    class="menu-dropdown-item group"
+                    :class="page === `praiseRequestsHq` ? `menu-dropdown-item-active` : `menu-dropdown-item-inactive`"
+                    :aria-current="page === `praiseRequestsHq` ? `page` : null"
+                  >
+                    Praise Requests HQ
                   </a>
                 </li>
               </ul>
