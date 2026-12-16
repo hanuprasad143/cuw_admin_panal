@@ -87,21 +87,55 @@
                     <div
                       class="flex flex-col items-start gap-6 sm:flex-row sm:items-center"
                     >
-                      <div
-                        class="size-20 overflow-hidden rounded-full border border-gray-200 dark:border-gray-800"
-                      >
-                        <img
-                          x-show="photoOk"
-                          :src="avatarUrl()"
-                          @error="photoOk = false"
-                          class="size-20 object-cover"
-                          alt="user"
-                        />
+                      <div class="relative">
                         <div
-                          x-show="!photoOk"
-                          class="bg-brand-50 text-brand-500 dark:bg-brand-500/15 flex size-20 items-center justify-center text-2xl font-semibold"
-                          x-text="initials(user.full_name)"
-                        ></div>
+                          class="size-20 overflow-hidden rounded-full border border-gray-200 dark:border-gray-800"
+                        >
+                          <img
+                            x-show="photoOk"
+                            :src="avatarUrl()"
+                            @error="photoOk = false"
+                            class="size-20 object-cover"
+                            alt="user"
+                          />
+                          <div
+                            x-show="!photoOk"
+                            class="bg-brand-50 text-brand-500 dark:bg-brand-500/15 flex size-20 items-center justify-center text-2xl font-semibold"
+                            x-text="initials(user.full_name)"
+                          ></div>
+                        </div>
+                        <!-- camera button -->
+                        <button
+                          type="button"
+                          @click="$refs.avatarFile.click()"
+                          :disabled="avatarBusy"
+                          title="Change profile photo"
+                          class="bg-brand-500 hover:bg-brand-600 absolute -right-1 -bottom-1 flex size-8 items-center justify-center rounded-full border-2 border-white text-white disabled:opacity-60 dark:border-gray-900"
+                        >
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"
+                            />
+                            <circle cx="12" cy="13" r="3.5" />
+                          </svg>
+                        </button>
+                        <input
+                          x-ref="avatarFile"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          class="hidden"
+                          @change="uploadAvatar($event)"
+                        />
                       </div>
                       <div class="text-left">
                         <h4
@@ -121,6 +155,23 @@
                             x-text="locationText()"
                           ></p>
                         </div>
+                        <div class="mt-3 flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            @click="$refs.avatarFile.click()"
+                            :disabled="avatarBusy"
+                            class="shadow-theme-xs rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-white/[0.03]"
+                            x-text="avatarBusy ? 'Uploading...' : (photoOk ? 'Change photo' : 'Upload photo')"
+                          ></button>
+                          <span class="text-xs text-gray-500 dark:text-gray-400"
+                            >JPG, PNG or WebP, max 50 MB</span
+                          >
+                        </div>
+                        <p
+                          x-show="avatarError"
+                          x-text="avatarError"
+                          class="text-error-500 mt-2 text-xs"
+                        ></p>
                       </div>
                     </div>
                   </div>
@@ -506,6 +557,9 @@
           error: "",
           flash: "",
           photoOk: false,
+          avatarBusy: false,
+          avatarError: "",
+          avatarVer: 0,
           signingOut: false,
 
           editSec: null,
@@ -630,17 +684,22 @@
 
           async api(action, opts = {}) {
             const method = opts.method || "GET";
+            const headers = { "X-Requested-With": "XMLHttpRequest" };
+            let body;
+            if (opts.form) {
+              // file upload: the browser sets the multipart Content-Type itself
+              body = opts.form;
+            } else if (opts.body) {
+              headers["Content-Type"] = "application/json";
+              body = JSON.stringify(opts.body);
+            } else if (method === "POST") {
+              headers["Content-Type"] = "application/json";
+            }
             const response = await fetch(API + "?action=" + action, {
               method,
               credentials: "include",
-              headers:
-                method === "POST"
-                  ? {
-                      "Content-Type": "application/json",
-                      "X-Requested-With": "XMLHttpRequest",
-                    }
-                  : { "X-Requested-With": "XMLHttpRequest" },
-              body: opts.body ? JSON.stringify(opts.body) : undefined,
+              headers,
+              body,
             });
             const result = await response.json().catch(() => null);
             return { status: response.status, result };
@@ -686,13 +745,18 @@
               (this.user && (this.user.avatar || this.user.photo)) || "",
             ).trim();
             if (!path) return "";
-            if (/^(https?:)?\/\//i.test(path)) return path;
-            if (/^[a-z][a-z0-9+.-]*:/i.test(path)) return "";
-            if (path.startsWith("/"))
-              return IS_DEV ? CUW_BASE_URL + path : path;
+            let url;
+            if (/^(https?:)?\/\//i.test(path)) url = path;
+            else if (/^[a-z][a-z0-9+.-]*:/i.test(path)) return "";
+            else if (path.startsWith("/"))
+              url = IS_DEV ? CUW_BASE_URL + path : path;
             // a bare file name (e.g. "admin.png") lives in the uploads folder
-            if (!path.includes("/")) return FILE_BASE + "uploads/" + path;
-            return FILE_BASE + path;
+            else if (!path.includes("/")) url = FILE_BASE + "uploads/" + path;
+            else url = FILE_BASE + path;
+            // after an upload, bypass the browser cache so the new photo shows
+            return this.avatarVer
+              ? url + (url.includes("?") ? "&" : "?") + "v=" + this.avatarVer
+              : url;
           },
           locationText() {
             const u = this.user;
@@ -730,6 +794,62 @@
               );
             }
             return v;
+          },
+
+          // ---- profile photo upload
+          async uploadAvatar(event) {
+            const input = event.target;
+            const file = input.files && input.files[0];
+            input.value = ""; // allows choosing the same file again
+            if (!file) return;
+
+            this.avatarError = "";
+            if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+              this.avatarError = "Please choose a JPG, PNG or WebP image.";
+              return;
+            }
+            if (file.size > 50 * 1024 * 1024) {
+              this.avatarError = "The image is too large. Maximum size is 50 MB.";
+              return;
+            }
+
+            this.avatarBusy = true;
+            try {
+              const form = new FormData();
+              form.append("avatar", file);
+              const { status, result } = await this.api("upload_avatar", {
+                method: "POST",
+                form,
+              });
+              if (status === 401) {
+                window.location.href = SIGNIN_PAGE;
+                return;
+              }
+              if (!result || !result.success) {
+                this.avatarError =
+                  (result && result.message) || "Could not upload the photo.";
+                return;
+              }
+              if (result.data && result.data.user) {
+                this.user = result.data.user;
+              } else if (result.data && result.data.avatar) {
+                this.user.avatar = result.data.avatar;
+              }
+              this.avatarVer = Date.now();
+              this.photoOk = !!this.avatarUrl();
+              this.flash = result.message || "Profile photo updated.";
+              // make the header pick up the new photo
+              try {
+                sessionStorage.removeItem("cuwHeaderUser");
+              } catch (e) {}
+              setTimeout(() => (this.flash = ""), 4000);
+            } catch (e) {
+              console.error("AVATAR UPLOAD ERROR:", e);
+              this.avatarError =
+                "Unable to connect to server. Check browser console (F12).";
+            } finally {
+              this.avatarBusy = false;
+            }
           },
 
           // ---- editing
